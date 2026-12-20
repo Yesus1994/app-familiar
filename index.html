@@ -10,7 +10,7 @@
 body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:14px 16px;background:var(--acc);color:#fff;font-weight:700;font-size:18px}
 nav{display:flex;border-bottom:1px solid var(--line);background:var(--card)}
-nav button{flex:1;padding:12px;border:0;background:none;font-size:15px;color:var(--mut)}
+nav button{flex:1;padding:12px 4px;border:0;background:none;font-size:15px;color:var(--mut)}
 nav button.on{color:var(--acc);border-bottom:3px solid var(--acc);font-weight:700}
 main{padding:12px;max-width:760px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
@@ -49,11 +49,11 @@ const SEED=[
 ['Macarrones con tomate y huevo',true,null,'macarrones, tomate triturado, cebolla, huevos']];
 const $m=document.getElementById('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb,session=null,hh=null,recetas=[],compra=[],menu={},vista='menu',f={pescado:true,carne:true},msg='';
+let sb,session=null,hh=null,recetas=[],compra=[],tuppers=[],menu={},vista='menu',f={pescado:true,carne:true},msg='';
 
 function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'')}
 function shell(inner){
- $m.innerHTML=`<nav style="margin:-12px -12px 12px"><button data-v="menu" class="${vista=='menu'?'on':''}">Menú</button><button data-v="recetas" class="${vista=='recetas'?'on':''}">Recetas</button><button data-v="compra" class="${vista=='compra'?'on':''}">Compra</button><button data-v="hogar" class="${vista=='hogar'?'on':''}">Hogar</button></nav>`+inner;
+ $m.innerHTML=`<nav style="margin:-12px -12px 12px"><button data-v="menu" class="${vista=='menu'?'on':''}">Menú</button><button data-v="recetas" class="${vista=='recetas'?'on':''}">Recetas</button><button data-v="tuppers" class="${vista=='tuppers'?'on':''}">Tuppers</button><button data-v="compra" class="${vista=='compra'?'on':''}">Compra</button><button data-v="hogar" class="${vista=='hogar'?'on':''}">Hogar</button></nav>`+inner;
  $m.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;msg='';draw()});
 }
 async function init(){
@@ -73,11 +73,12 @@ async function boot(){
  await loadData(); draw();
 }
 async function loadData(){
- const [r,e,c]=await Promise.all([
+ const [r,e,c,tp]=await Promise.all([
   sb.from('recipes').select('*').order('name'),
   sb.from('menu_entries').select('*'),
-  sb.from('shopping_items').select('*').order('created_at')]);
- recetas=r.data||[]; menu={}; compra=c.data||[];
+  sb.from('shopping_items').select('*').order('created_at'),
+  sb.from('tuppers').select('*').order('frozen_on')]);
+ recetas=r.data||[]; menu={}; compra=c.data||[]; tuppers=tp.data||[];
  (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
 }
 function drawLogin(){
@@ -102,7 +103,7 @@ function drawJoin(){
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- if(vista=='menu')return drawMenu();if(vista=='recetas')return drawRecetas();if(vista=='compra')return drawCompra();drawHogar();
+ if(vista=='menu')return drawMenu();if(vista=='recetas')return drawRecetas();if(vista=='compra')return drawCompra();if(vista=='tuppers')return drawTuppers();drawHogar();
 }
 function drawMenu(){
  const opts=sel=>'<option value="">—</option>'+recetas.map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
@@ -155,6 +156,36 @@ function drawCompra(){
  $m.querySelectorAll('[data-st]').forEach(s=>s.onchange=async()=>{await sb.from('shopping_items').update({store:s.value}).eq('id',s.dataset.st);reload()});
  $m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('shopping_items').delete().eq('id',b.dataset.rm);reload()});
  const cl=document.getElementById('clean');if(cl)cl.onclick=async()=>{await sb.from('shopping_items').delete().eq('household_id',hh.id).eq('checked',true);msg='';reload()};
+}
+function drawTuppers(){
+ const hoy=new Date().toLocaleDateString('sv');
+ const dias=d=>{const n=Math.round((new Date(hoy+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);return n<=0?'hoy':n==1?'hace 1 día':'hace '+n+' días'};
+ const total=tuppers.reduce((a,t)=>a+t.portions,0);
+ shell(`<div class="card"><h3>Congelador</h3><b>${total}</b> raciones en <b>${tuppers.length}</b> tuppers.</div>`+
+ (tuppers.length?'':'<div class="card">No hay tuppers apuntados todavía.</div>')+
+ tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>
+  <div style="display:flex;gap:6px;margin-top:6px"><button class="b" data-sacar="${esc(t.id)}" style="margin:0">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="margin:0;width:70px">+1</button></div>
+  <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
+ `<div class="card"><h3>Apuntar tuppers</h3>
+  <select id="tr"><option value="">Otro plato (escribirlo abajo)</option>${recetas.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
+  <input id="tn" placeholder="Nombre del plato (si no eliges receta)">
+  <input id="tp" type="number" min="1" value="4" inputmode="numeric">
+  <small>Raciones</small>
+  <input id="tf" type="date" value="${hoy}"><small>Fecha en que se congeló</small>
+  <div class="err">${esc(msg)}</div><button class="b" id="tadd">Guardar</button></div>`);
+ const reload=async()=>{await loadData();draw()};
+ $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.sacar);if(!t)return;
+  if(t.portions<=1){await sb.from('tuppers').delete().eq('id',t.id)}else{await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id)}reload()});
+ $m.querySelectorAll('[data-mas]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.mas);if(!t)return;await sb.from('tuppers').update({portions:t.portions+1}).eq('id',t.id);reload()});
+ $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar este tupper?'))return;await sb.from('tuppers').delete().eq('id',b.dataset.del);reload()});
+ document.getElementById('tadd').onclick=async()=>{
+  const rid=document.getElementById('tr').value,rec=recetas.find(x=>x.id==rid);
+  const name=rec?rec.name:document.getElementById('tn').value.trim();
+  const portions=parseInt(document.getElementById('tp').value,10);
+  if(!name){msg='Elige una receta o escribe el nombre del plato.';return draw()}
+  if(!(portions>=1)){msg='Las raciones deben ser 1 o más.';return draw()}
+  const {error}=await sb.from('tuppers').insert({household_id:hh.id,recipe_id:rec?rec.id:null,name,portions,frozen_on:document.getElementById('tf').value||hoy});
+  msg=error?error.message:'';reload()};
 }
 function drawHogar(){
  shell(`<div class="card"><h3>${esc(hh.name)}</h3><small>Código para invitar a otra persona:</small><div class="code">${esc(hh.invite_code)}</div>
