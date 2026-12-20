@@ -14,11 +14,18 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));background:var(--acc);color:#fff;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center}
-#live{font-size:12px;font-weight:400;opacity:.9}
-nav{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-nav button{flex:1 0 auto;padding:12px 12px;border:0;background:none;font-size:15px;color:var(--mut);white-space:nowrap}
-nav button.on{color:var(--acc);border-bottom:3px solid var(--acc);font-weight:700}
+header .ttl{flex:1;margin-left:10px}
+header button{background:none;border:0;color:#fff;font:inherit;cursor:pointer}
+#burger{font-size:26px;line-height:1;padding:2px 6px}
+#perfilbtn{font-size:15px;padding:6px 10px;border:1px solid rgba(255,255,255,.7);border-radius:99px}
+#perfilbtn.on{background:#fff;color:var(--acc)}
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:260px;max-width:80vw;background:var(--card);z-index:21;transform:translateX(-100%);transition:transform .2s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);box-shadow:2px 0 12px rgba(0,0,0,.2)}
+body.open #drawer{transform:none}
+body.open #veil{opacity:1;pointer-events:auto}
+#drawer .dh{padding:14px 16px;font-weight:700;color:var(--acc);border-bottom:1px solid var(--line)}
+#drawer button{display:block;width:100%;text-align:left;padding:14px 16px;border:0;background:none;font-size:16px;color:var(--ink);border-left:4px solid transparent}
+#drawer button.on{color:var(--acc);font-weight:700;border-left-color:var(--acc);background:#fff7ed}
 main{padding:12px;max-width:760px;margin:auto;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .warn{background:#fff7ed;border-color:#fdba74}
@@ -47,7 +54,8 @@ ol,ul{margin:6px 0;padding-left:22px}
 </style>
 </head>
 <body>
-<header><span>🍲 Menú familiar</span><span id="live"></span></header>
+<header><button id="burger" aria-label="Abrir menú" hidden>☰</button><span class="ttl">🍲 Menú familiar</span><button id="perfilbtn" hidden>Perfil</button></header>
+<div id="veil"></div><div id="drawer" aria-label="Menú"></div>
 <main id="m">Cargando…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -159,7 +167,7 @@ function juntar(lista){
 }
 
 /* ---------- Arranque, sesión y tiempo real ---------- */
-let rtCh=null,rtTimer=null,pendingDraw=false;
+let rtCh=null,rtTimer=null,pendingDraw=false,liveOn=false;
 function tecleando(){const a=document.activeElement;return a&&(a.tagName=='TEXTAREA'||a.tagName=='SELECT'||(a.tagName=='INPUT'&&!['checkbox','radio','button'].includes(a.type)))}
 function safeDraw(){if(tecleando()){pendingDraw=true;return}draw()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingDraw&&!tecleando()){pendingDraw=false;draw()}},400));
@@ -168,17 +176,26 @@ function startRealtime(){
  rtCh=sb.channel('hogar-'+hh.id);
  ['recipes','menu_entries','shopping_items','tuppers','pantry_items'].forEach(t=>
   rtCh.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(rtTimer);rtTimer=setTimeout(async()=>{await loadData();safeDraw()},500)}));
- rtCh.subscribe(st=>{document.getElementById('live').textContent=st=='SUBSCRIBED'?'● en directo':''});
+ rtCh.subscribe(st=>{const on=st=='SUBSCRIBED';if(on!==liveOn){liveOn=on;if(vista=='perfil'&&!tecleando())draw()}});
 }
-function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}document.getElementById('live').textContent=''}
+function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}liveOn=false}
 
 function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
+const TABS=[['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa']];
+function setChrome(show){document.getElementById('burger').hidden=!show;document.getElementById('perfilbtn').hidden=!show;if(!show)cerrar()}
+function cerrar(){document.body.classList.remove('open')}
+function ir(v){vista=v;msg='';editId=null;cerrar();draw();window.scrollTo(0,0)}
+document.getElementById('burger').onclick=()=>document.body.classList.toggle('open');
+document.getElementById('veil').onclick=cerrar;
+document.getElementById('perfilbtn').onclick=()=>ir('perfil');
+document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrar()});
 function shell(inner){
- const tabs=[['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa'],['hogar','Hogar']];
- $m.innerHTML=`<nav style="margin:-12px -12px 12px">${tabs.map(([v,t])=>`<button data-v="${v}" class="${vista==v?'on':''}">${t}</button>`).join('')}</nav>`+
-  (faltaSQL?'<div class="card warn"><b>Falta un paso en Supabase.</b> Ejecuta el archivo 004_mejoras.sql en el SQL Editor para activar cantidades, despensa y tiempo real.</div>':'')+inner;
- $m.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;msg='';editId=null;draw();window.scrollTo(0,0)});
- const on=$m.querySelector('nav button.on');if(on)on.scrollIntoView({inline:'nearest',block:'nearest'});
+ setChrome(true);
+ const d=document.getElementById('drawer');
+ d.innerHTML='<div class="dh">🍲 Menú familiar</div>'+TABS.map(([v,t])=>`<button data-v="${v}" class="${vista==v?'on':''}">${t}</button>`).join('');
+ d.querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
+ document.getElementById('perfilbtn').classList.toggle('on',vista=='perfil');
+ $m.innerHTML=(faltaSQL?'<div class="card warn"><b>Falta un paso en Supabase.</b> Ejecuta el archivo 004_mejoras.sql en el SQL Editor para activar cantidades, despensa y tiempo real.</div>':'')+inner;
 }
 async function init(){
  if(!window.supabase){$m.textContent='No se pudo cargar la librería de Supabase. Revisa la conexión.';return}
@@ -212,6 +229,7 @@ async function loadData(){
  Object.keys(lote).forEach(id=>{if(!recetas.some(x=>x.id==id)){delete lote[id];delete congelar[id]}});
 }
 function drawLogin(){
+ setChrome(false);
  const inv=localStorage.getItem('codigo');
  $m.innerHTML=(inv?'<div class="card warn">Te han invitado a un hogar. Crea tu cuenta (o entra) y te unirás automáticamente.</div>':'')+
  `<div class="card"><h3>Entrar</h3><small>Correo y contraseña (mínimo 6 caracteres).</small>
@@ -226,9 +244,10 @@ function drawLogin(){
  document.getElementById('in').onclick=()=>go('in');document.getElementById('up').onclick=()=>go('up');
 }
 async function drawJoin(){
+ setChrome(false);
  const inv=localStorage.getItem('codigo');
  if(inv&&!msg){const {error}=await sb.rpc('join_household',{p_code:inv});if(!error){localStorage.removeItem('codigo');return boot()}msg='El código del enlace no ha funcionado: '+error.message;localStorage.removeItem('codigo')}
- $m.innerHTML=`<div class="card"><h3>Unirme con código</h3><small>Si tu pareja ya creó el hogar, pídele el código (está en su pestaña Hogar).</small><input id="cd" placeholder="Código de invitación" autocapitalize="off" autocorrect="off" value="${esc(inv||'')}"><button class="b" id="jn">Unirme</button>
+ $m.innerHTML=`<div class="card"><h3>Unirme con código</h3><small>Si ya existe un hogar, pide el código a quien lo creó (está en su pestaña Perfil).</small><input id="cd" placeholder="Código de invitación" autocapitalize="off" autocorrect="off" value="${esc(inv||'')}"><button class="b" id="jn">Unirme</button>
  <div class="err">${esc(msg)}</div></div>
  <div class="card"><h3>Crear un hogar nuevo</h3><small>Solo si sois los primeros en usar la app.</small>
  <input id="hn" placeholder="Nombre del hogar (p. ej. Casa)"><button class="b sec" id="cr">Crear hogar</button></div><button class="b sec" id="out">Salir</button>`;
@@ -237,7 +256,7 @@ async function drawJoin(){
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- const v={menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,hogar:drawHogar}[vista];
+ const v={menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil}[vista];
  (v||drawMenu)();
 }
 
@@ -446,13 +465,14 @@ function drawTuppers(){
   msg=error?error.message:'';reload()};
 }
 
-/* ---------- Hogar ---------- */
-function drawHogar(){
+/* ---------- Perfil (hogar, invitaciones y estado) ---------- */
+function drawPerfil(){
  const link=location.origin+location.pathname+'?codigo='+encodeURIComponent(hh.invite_code);
- shell(`<div class="card"><h3>${esc(hh.name)}</h3><small>${miembros} ${miembros==1?'persona':'personas'} en el hogar.</small></div>
- <div class="card"><h3>Invitar a tu pareja</h3><small>Lo más fácil: envíale el enlace (por WhatsApp, por ejemplo). Al abrirlo y crear su cuenta, se une sola.</small>
+ shell(`<div class="card"><h3>Hogar</h3><b>${esc(hh.name)}</b><br><small>${miembros} ${miembros==1?'usuario':'usuarios'} en el hogar.</small></div>
+ <div class="card"><h3>En directo</h3>${liveOn?'<span class="ok">● Conectado: los cambios de otros usuarios aparecen al momento.</span>':'<span class="mut">○ Sin conexión en tiempo real. Los cambios se verán al volver a abrir o recargar la app.</span>'}</div>
+ <div class="card"><h3>Invitar usuarios</h3><small>Lo más fácil: envía el enlace por mensaje. Al abrirlo y crear su cuenta, el usuario se une al hogar automáticamente.</small>
  <button class="b" id="share">Compartir enlace de invitación</button>
- <small>O que escriba este código en su pantalla de "Unirme con código":</small><div class="code">${esc(hh.invite_code)}</div><button class="b sec" id="copy">Copiar código</button>
+ <small>O que el usuario escriba este código en su pantalla de "Unirme con código":</small><div class="code">${esc(hh.invite_code)}</div><button class="b sec" id="copy">Copiar código</button>
  <div class="err ok">${esc(msg)}</div>
  <small class="mut">Quien tenga este código y una cuenta puede unirse al hogar, así que compártelo solo con quien quieras.</small></div>
  <div class="card"><h3>Tenerla como una app</h3><small><b>iPhone (Safari):</b> botón Compartir (cuadrado con flecha) → "Añadir a pantalla de inicio".<br><b>Android (Chrome):</b> menú ⋮ → "Añadir a pantalla de inicio".</small></div>
@@ -460,7 +480,7 @@ function drawHogar(){
  const copiar=async t=>{try{await navigator.clipboard.writeText(t);msg='Copiado.'}catch(e){msg='No se pudo copiar; mantén pulsado para copiarlo a mano.'}draw()};
  document.getElementById('copy').onclick=()=>copiar(hh.invite_code);
  document.getElementById('share').onclick=async()=>{
-  if(navigator.share){try{await navigator.share({title:'Menú familiar',text:'Únete a nuestro hogar en la app del menú:',url:link})}catch(e){}}
+  if(navigator.share){try{await navigator.share({title:'Menú familiar',text:'Te invito a unirte al hogar en la app del menú:',url:link})}catch(e){}}
   else copiar(link)};
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
