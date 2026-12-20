@@ -49,11 +49,11 @@ const SEED=[
 ['Macarrones con tomate y huevo',true,null,'macarrones, tomate triturado, cebolla, huevos']];
 const $m=document.getElementById('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb,session=null,hh=null,recetas=[],menu={},vista='menu',f={pescado:true,carne:true},msg='';
+let sb,session=null,hh=null,recetas=[],compra=[],menu={},vista='menu',f={pescado:true,carne:true},msg='';
 
 function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'')}
 function shell(inner){
- $m.innerHTML=`<nav style="margin:-12px -12px 12px"><button data-v="menu" class="${vista=='menu'?'on':''}">Menú</button><button data-v="recetas" class="${vista=='recetas'?'on':''}">Recetas</button><button data-v="hogar" class="${vista=='hogar'?'on':''}">Hogar</button></nav>`+inner;
+ $m.innerHTML=`<nav style="margin:-12px -12px 12px"><button data-v="menu" class="${vista=='menu'?'on':''}">Menú</button><button data-v="recetas" class="${vista=='recetas'?'on':''}">Recetas</button><button data-v="compra" class="${vista=='compra'?'on':''}">Compra</button><button data-v="hogar" class="${vista=='hogar'?'on':''}">Hogar</button></nav>`+inner;
  $m.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;msg='';draw()});
 }
 async function init(){
@@ -73,10 +73,11 @@ async function boot(){
  await loadData(); draw();
 }
 async function loadData(){
- const [r,e]=await Promise.all([
+ const [r,e,c]=await Promise.all([
   sb.from('recipes').select('*').order('name'),
-  sb.from('menu_entries').select('*')]);
- recetas=r.data||[]; menu={};
+  sb.from('menu_entries').select('*'),
+  sb.from('shopping_items').select('*').order('created_at')]);
+ recetas=r.data||[]; menu={}; compra=c.data||[];
  (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
 }
 function drawLogin(){
@@ -101,7 +102,7 @@ function drawJoin(){
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- if(vista=='menu')return drawMenu();if(vista=='recetas')return drawRecetas();drawHogar();
+ if(vista=='menu')return drawMenu();if(vista=='recetas')return drawRecetas();if(vista=='compra')return drawCompra();drawHogar();
 }
 function drawMenu(){
  const opts=sel=>'<option value="">—</option>'+recetas.map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
@@ -131,6 +132,29 @@ function drawRecetas(){
   const name=document.getElementById('an').value.trim();if(!name)return;
   const {error}=await sb.from('recipes').insert({household_id:hh.id,name,ingredients:document.getElementById('ai').value.trim(),kind:document.getElementById('ak').value||null,freezable:document.getElementById('at').checked});
   msg=error?error.message:'';await loadData();draw()};
+}
+function drawCompra(){
+ const stores=['Mercadona','Lidl','Otro'];
+ const grp=s=>compra.filter(i=>i.store==s);
+ shell(`<div class="card"><button class="b" id="gen">Generar desde el menú</button><small>Añade los ingredientes de las recetas del menú que aún no estén en la lista. Cada ingrediente recuerda la tienda que le pongas mientras siga en la lista.</small><div class="err">${esc(msg)}</div></div>`+
+ (compra.length?'':'<div class="card">La lista está vacía.</div>')+
+ stores.map(s=>grp(s).length?`<div class="card"><h3>${s}</h3>`+grp(s).map(i=>`<div class="row" style="grid-template-columns:28px 1fr 100px 24px"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''} style="width:auto;margin:0"><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)}</span><select data-st="${esc(i.id)}" style="margin:0;padding:4px">${stores.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
+ `<div class="card"><h3>Añadir producto</h3><input id="nn" placeholder="Producto"><select id="ns">${stores.map(t=>`<option>${t}</option>`).join('')}</select><button class="b" id="na">Añadir</button></div>`+
+ (compra.some(i=>i.checked)?'<button class="b sec" id="clean">Quitar los marcados</button>':''));
+ const reload=async()=>{await loadData();draw()};
+ document.getElementById('gen').onclick=async()=>{
+  const have=new Map(compra.map(i=>[i.name.toLowerCase(),i.store]));
+  const seen=new Set(have.keys()),rows=[];
+  Object.values(menu).forEach(rid=>{const r=recetas.find(x=>x.id==rid);if(!r)return;
+   r.ingredients.split(',').map(s=>s.trim()).filter(Boolean).forEach(n=>{const k=n.toLowerCase();if(seen.has(k))return;seen.add(k);rows.push({household_id:hh.id,name:n,store:'Mercadona'})})});
+  if(!rows.length){msg=Object.keys(menu).length?'Ya está todo en la lista.':'El menú está vacío: elige recetas primero.';return draw()}
+  const {error}=await sb.from('shopping_items').insert(rows);msg=error?error.message:'Añadidos '+rows.length+' productos.';reload()};
+ document.getElementById('na').onclick=async()=>{const name=document.getElementById('nn').value.trim();if(!name)return;
+  const {error}=await sb.from('shopping_items').insert({household_id:hh.id,name,store:document.getElementById('ns').value});msg=error?error.message:'';reload()};
+ $m.querySelectorAll('[data-chk]').forEach(c=>c.onchange=async()=>{await sb.from('shopping_items').update({checked:c.checked}).eq('id',c.dataset.chk);reload()});
+ $m.querySelectorAll('[data-st]').forEach(s=>s.onchange=async()=>{await sb.from('shopping_items').update({store:s.value}).eq('id',s.dataset.st);reload()});
+ $m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('shopping_items').delete().eq('id',b.dataset.rm);reload()});
+ const cl=document.getElementById('clean');if(cl)cl.onclick=async()=>{await sb.from('shopping_items').delete().eq('household_id',hh.id).eq('checked',true);msg='';reload()};
 }
 function drawHogar(){
  shell(`<div class="card"><h3>${esc(hh.name)}</h3><small>Código para invitar a otra persona:</small><div class="code">${esc(hh.invite_code)}</div>
