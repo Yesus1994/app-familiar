@@ -91,11 +91,205 @@ const EXTRA=[
 ['Albóndigas en salsa',true,'carne',50,'500 g carne picada, 1 huevo, 50 g pan rallado, 1 cebolla, 2 dientes ajo, 100 ml vino blanco, 300 ml caldo de verduras'],
 ['Pollo guisado con verduras',true,'carne',50,'8 muslos pollo, 1 cebolla, 1 pimiento rojo, 2 zanahorias, 2 dientes ajo, 400 g tomate triturado, 100 ml vino blanco'],
 ['Patatas a la riojana',false,'carne',45,'1 kg patatas, 1 chorizo, 1 cebolla, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel']];
+// Recetas inspiradas en los menús de Foodtopia (solo los nombres vienen de sus menús; ingredientes y cantidades son míos). 4 raciones.
+const FOODTOPIA=[
+['Olla gitana',true,null,60,'2 botes garbanzos cocidos, 1 bote alubias blancas cocidas, 300 g calabaza, 200 g judías verdes, 2 patatas, 1 pera, 1 cebolla, 2 tomates, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel, 1 l caldo de verduras'],
+['Olleta del segador',true,null,90,'250 g alubias blancas, 100 g arroz, 300 g acelgas, 1 nabo, 1 boniato, 1 cebolla, 2 tomates, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Guiso de 3 legumbres',true,null,40,'1 bote garbanzos cocidos, 1 bote alubias blancas cocidas, 1 bote lentejas cocidas, 1 cebolla, 1 zanahoria, 1 pimiento rojo, 2 dientes ajo, 400 g tomate triturado, 1 cucharadita pimentón, 1 cucharadita comino, 500 ml caldo de verduras'],
+['Potaje de lentejas',true,null,60,'300 g lentejas, 2 patatas, 1 cebolla, 1 zanahoria, 1 pimiento verde, 2 tomates, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Potaje de lentejas con avena',true,null,60,'300 g lentejas, 50 g copos de avena, 2 patatas, 1 cebolla, 1 zanahoria, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Potaje de acelgas',true,null,40,'2 botes garbanzos cocidos, 500 g acelgas, 2 patatas, 1 cebolla, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel, 1 l caldo de verduras'],
+['Lentejas con chorizo',true,'carne',60,'300 g lentejas, 1 chorizo, 2 patatas, 1 cebolla, 1 zanahoria, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Lentejas a la jardinera',true,null,50,'300 g lentejas, 150 g guisantes congelados, 2 zanahorias, 150 g judías verdes, 2 patatas, 1 cebolla, 2 dientes ajo, 1 cucharadita pimentón'],
+['Mujaddara (lentejas con arroz y cebolla)',true,null,50,'250 g lentejas, 150 g arroz, 3 cebollas, 1 cucharadita comino, 4 cucharadas aceite'],
+['Estofado de alubias',true,null,90,'400 g alubias blancas, 1 cebolla, 1 pimiento rojo, 1 zanahoria, 2 tomates, 2 patatas, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Guiso de alubias a la jardinera',true,null,90,'400 g alubias blancas, 150 g guisantes congelados, 2 zanahorias, 150 g judías verdes, 2 patatas, 1 cebolla, 2 dientes ajo'],
+['Alubias a la asturiana',true,'carne',150,'400 g alubias blancas, 1 chorizo, 1 morcilla, 100 g panceta, 1 cebolla, 1 hoja laurel, 1 sobre azafrán'],
+['Alubias pintas con berzas',true,null,90,'400 g alubias pintas, 400 g col, 2 patatas, 1 cebolla, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Alubias pintas con carne al curry',true,'carne',100,'400 g alubias pintas, 400 g magro de cerdo, 1 cebolla, 400 ml leche de coco, 2 cucharadas curry en polvo'],
+['Michirones (versión sin carne)',true,null,120,'400 g habas secas, 1 cebolla, 2 dientes ajo, 1 guindilla, 1 cucharadita pimentón, 1 hoja laurel'],
+['Arroz con habichuelas',false,null,45,'200 g arroz, 1 bote alubias blancas cocidas, 200 g judías verdes, 1 tomate, 2 dientes ajo, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de verduras'],
+['Garbanzos al pisto murciano',true,null,40,'2 botes garbanzos cocidos, 1 calabacín, 1 pimiento rojo, 1 pimiento verde, 1 cebolla, 400 g tomate triturado'],
+['Pisto con legumbres',true,null,45,'1 bote garbanzos cocidos, 1 bote alubias blancas cocidas, 1 calabacín, 1 berenjena, 1 pimiento rojo, 1 cebolla, 400 g tomate triturado'],
+['Chili vegano con arroz',true,null,40,'1 bote alubias rojas cocidas, 1 bote lentejas cocidas, 1 cebolla, 1 pimiento rojo, 200 g maíz dulce, 400 g tomate triturado, 2 dientes ajo, 1 cucharadita comino, 1 cucharadita pimentón, 1 pizca guindilla molida, 300 g arroz'],
+['Sopa magrebí',true,null,45,'1 bote garbanzos cocidos, 150 g lentejas, 1 cebolla, 2 ramas apio, 400 g tomate triturado, 1 cucharadita comino, 1 cucharadita canela, 1 cucharadita jengibre molido, 1 manojo cilantro, 1.5 l caldo de verduras'],
+['Lasaña boloñesa de lentejas',true,null,60,'12 placas lasaña, 2 botes lentejas cocidas, 1 cebolla, 2 zanahorias, 400 g tomate triturado, 500 ml bechamel, 100 g queso rallado'],
+['Salpicón de legumbres',false,null,15,'2 botes garbanzos cocidos, 1 bote alubias blancas cocidas, 1 pimiento rojo, 1 pimiento verde, 1 cebolleta, 2 tomates, 1 pepino, 4 cucharadas aceite, 2 cucharadas vinagre'],
+['Salpicón de patatas y alcachofas',false,null,30,'4 patatas, 1 bote corazones de alcachofa, 1 pimiento rojo, 1 cebolleta, 4 cucharadas aceite, 2 cucharadas vinagre'],
+['Garbanzos salteados con espinacas',false,null,15,'2 botes garbanzos cocidos, 300 g espinacas, 1 cebolla, 2 dientes ajo, 1 cucharadita comino, 1 cucharadita pimentón'],
+['Ceviche de alubias rojas',false,null,15,'2 botes alubias rojas cocidas, 1 cebolla morada, 1 pimiento rojo, 1 aguacate, 200 g maíz dulce, 2 limas, 1 manojo cilantro'],
+['Ensalada de garbanzos',false,null,15,'2 botes garbanzos cocidos, 2 tomates, 1 pepino, 1 pimiento verde, 1 cebolleta, 2 huevos, 100 g aceitunas'],
+['Hummus clásico',false,null,10,'1 bote garbanzos cocidos, 2 cucharadas tahini, 1 limón, 1 diente ajo, 1 cucharadita comino, 4 cucharadas aceite'],
+['Hummus de remolacha',false,null,10,'1 bote garbanzos cocidos, 2 remolachas cocidas, 2 cucharadas tahini, 1 limón, 1 diente ajo, 4 cucharadas aceite'],
+['Garbanzos con bacalao',true,'pescado',40,'2 botes garbanzos cocidos, 300 g bacalao desalado, 300 g espinacas, 1 cebolla, 2 dientes ajo, 1 cucharadita pimentón, 2 huevos'],
+['Crema de zanahoria con jengibre y coco',true,null,35,'800 g zanahorias, 1 cebolla, 1 patata, 1 cucharadita jengibre molido, 400 ml leche de coco, 500 ml caldo de verduras'],
+['Crema de zanahoria a la albahaca',true,null,30,'800 g zanahorias, 1 cebolla, 1 patata, 1 manojo albahaca, 1 l caldo de verduras'],
+['Crema de verduras',true,null,35,'2 calabacines, 2 zanahorias, 1 puerro, 1 patata, 200 g judías verdes, 1 l caldo de verduras'],
+['Crema de boniato y calabaza',true,null,35,'2 boniatos, 500 g calabaza, 1 cebolla, 1 l caldo de verduras'],
+['Crema de calabaza, avena y lenteja',true,null,45,'600 g calabaza, 100 g lentejas, 40 g copos de avena, 1 cebolla, 1 zanahoria, 1 l caldo de verduras'],
+['Crema de brócoli',true,null,30,'2 brócolis, 1 puerro, 1 patata, 1 l caldo de verduras'],
+['Sopa jardinera',true,null,40,'2 zanahorias, 2 patatas, 150 g guisantes congelados, 150 g judías verdes, 1 puerro, 1 nabo, 1.5 l caldo de verduras'],
+['Minestrone',true,null,40,'1 calabacín, 2 zanahorias, 2 ramas apio, 1 cebolla, 1 bote alubias blancas cocidas, 400 g tomate triturado, 100 g pasta pequeña, 1.5 l caldo de verduras'],
+['Vichyssoise',true,null,35,'4 puerros, 2 patatas, 1 cebolla, 200 ml nata para cocinar, 750 ml caldo de verduras'],
+['Hervido de verduras',false,null,30,'4 patatas, 400 g judías verdes, 2 zanahorias, 1 calabacín, 4 cucharadas aceite'],
+['Estofado de verduras',true,null,40,'2 patatas, 2 zanahorias, 200 g judías verdes, 150 g guisantes congelados, 1 calabacín, 200 g champiñones, 1 cebolla, 200 g tomate triturado, 500 ml caldo de verduras'],
+['Caldo con pelotas',true,'carne',90,'400 g carne picada de pollo, 100 g pan rallado, 2 huevos, 50 g piñones, 1 bote garbanzos cocidos, 2 patatas, 2 zanahorias, 2 ramas apio, 1.5 l caldo de pollo'],
+['Crema fría de remolacha',false,null,10,'4 remolachas cocidas, 1 yogur natural, 1 pepino, 1 diente ajo, 2 cucharadas aceite, 1 cucharada vinagre'],
+['Rustidera vegana',true,null,50,'2 patatas, 1 berenjena, 1 calabacín, 1 pimiento rojo, 1 cebolla, 1 bote garbanzos cocidos, 2 dientes ajo, 1 cucharadita romero, 4 cucharadas aceite'],
+['Mafe de verduras con arroz',true,null,45,'2 boniatos, 2 zanahorias, 1 cebolla, 1 pimiento rojo, 400 g tomate triturado, 4 cucharadas crema de cacahuete, 1 bote garbanzos cocidos, 1 cucharadita jengibre molido, 500 ml caldo de verduras, 300 g arroz'],
+['Verduras al curry con arroz',true,null,40,'1 coliflor, 2 patatas, 2 zanahorias, 150 g guisantes congelados, 1 cebolla, 400 ml leche de coco, 2 cucharadas curry en polvo, 300 g arroz'],
+['Verduras a la crema de champiñones',true,null,35,'400 g champiñones, 2 calabacines, 2 zanahorias, 200 g judías verdes, 1 cebolla, 200 ml nata para cocinar'],
+['Estofado de alcachofas',true,null,45,'8 alcachofas, 2 patatas, 1 cebolla, 150 g guisantes congelados, 2 dientes ajo, 1 vaso vino blanco, 500 ml caldo de verduras'],
+['Cuscús de verduras',true,null,30,'300 g cuscús, 1 calabacín, 2 zanahorias, 1 pimiento rojo, 1 cebolla, 1 bote garbanzos cocidos, 1 cucharadita comino, 1 cucharadita canela, 500 ml caldo de verduras'],
+['Cuscús de quinoa con verduras',true,null,30,'250 g quinoa, 1 calabacín, 1 pimiento rojo, 2 zanahorias, 1 cebolla, 1 cucharadita comino'],
+['Zarangollo',false,null,30,'4 calabacines, 2 cebollas, 4 huevos, 4 cucharadas aceite'],
+['Escalivada',false,null,60,'2 berenjenas, 2 pimientos rojos, 2 cebollas, 4 cucharadas aceite'],
+['Salteado de verduras',false,null,20,'1 brócoli, 2 zanahorias, 1 pimiento rojo, 200 g champiñones, 1 cebolla, 3 cucharadas salsa de soja'],
+['Revuelto de espárragos',false,null,15,'2 manojos espárragos trigueros, 6 huevos, 2 dientes ajo'],
+['Revuelto de huevos con tomate',false,null,15,'6 huevos, 4 tomates, 1 cebolla'],
+['Patatas bravas',false,null,40,'1 kg patatas, 4 cucharadas aceite'],
+['Patatas con mojo picón',false,null,40,'1 kg patatas pequeñas'],
+['Patatas al curry',false,null,35,'1 kg patatas, 1 cebolla, 200 ml leche de coco, 1 cucharada curry en polvo'],
+['Patatas camperas',false,null,35,'1 kg patatas, 1 cebolla, 1 pimiento verde, 4 cucharadas aceite'],
+['Patatas gratinadas a la italiana',false,null,50,'1 kg patatas, 400 g tomate triturado, 1 mozzarella, 1 cucharadita orégano'],
+['Bowl clásico con passata',false,null,25,'300 g arroz, 1 bote garbanzos cocidos, 2 tomates, 1 pepino, 1 aguacate, 200 g maíz dulce, 200 g tomate triturado, 1 cucharadita orégano, 1 cucharada alcaparras'],
+['Bowl griego con tzatziki',false,null,25,'300 g arroz, 1 bote garbanzos cocidos, 1 pepino, 2 tomates, 100 g queso feta, 100 g aceitunas negras'],
+['Bowl magrebí',false,null,30,'250 g cuscús, 1 bote garbanzos cocidos, 2 zanahorias, 1 calabacín, 50 g pasas, 1 cucharadita comino, 1 cucharadita canela'],
+['Bowl verde',false,null,25,'300 g arroz, 1 brócoli, 200 g guisantes congelados, 1 bote corazones de alcachofa, 1 aguacate'],
+['Lasaña vegetal',true,null,60,'12 placas lasaña, 1 berenjena, 1 calabacín, 1 pimiento rojo, 1 cebolla, 400 g tomate triturado, 500 ml bechamel, 100 g queso rallado'],
+['Lasaña de setas',true,null,50,'12 placas lasaña, 500 g setas, 1 cebolla, 2 dientes ajo, 500 ml bechamel, 100 g queso rallado'],
+['Lasaña de espinacas y queso de cabra',true,null,50,'12 placas lasaña, 450 g espinacas congeladas, 1 rulo queso de cabra, 1 cebolla, 500 ml bechamel, 50 g queso rallado'],
+['Lasaña de habitas y ajetes',true,null,50,'12 placas lasaña, 400 g habitas congeladas, 1 manojo ajos tiernos, 200 g setas, 500 ml bechamel, 100 g queso rallado'],
+['Canelones de espinacas y queso de cabra',true,null,50,'16 placas canelones, 450 g espinacas congeladas, 1 rulo queso de cabra, 1 cebolla, 500 ml bechamel, 50 g queso rallado'],
+['Canelones de verduras',true,null,60,'16 placas canelones, 1 calabacín, 1 berenjena, 1 pimiento rojo, 1 cebolla, 200 g tomate triturado, 500 ml bechamel, 50 g queso rallado'],
+['Canelones de setas',true,null,50,'16 placas canelones, 500 g setas, 1 cebolla, 2 dientes ajo, 500 ml bechamel, 50 g queso rallado'],
+['Canelones de champiñones a la crema',true,null,50,'16 placas canelones, 500 g champiñones, 1 cebolla, 200 ml nata para cocinar, 500 ml bechamel, 50 g queso rallado'],
+['Moussaka de berenjenas',true,null,70,'3 berenjenas, 2 patatas, 1 bote lentejas cocidas, 1 cebolla, 400 g tomate triturado, 1 cucharadita canela, 500 ml bechamel, 50 g queso rallado'],
+['Parmentier vegetal',true,null,60,'1 kg patatas, 200 ml leche, 1 bote lentejas cocidas, 1 cebolla, 2 zanahorias, 200 g champiñones, 400 g tomate triturado, 50 g queso rallado'],
+['Parmentier de setas',true,null,50,'1 kg patatas, 200 ml leche, 500 g setas, 1 cebolla, 2 dientes ajo, 50 g queso rallado'],
+['Berenjenas rellenas',true,null,60,'4 berenjenas, 1 bote lentejas cocidas, 1 cebolla, 1 pimiento rojo, 200 g tomate triturado, 100 g queso rallado'],
+['Calabacines rellenos',true,null,50,'4 calabacines, 1 cebolla, 1 pimiento rojo, 200 g champiñones, 200 g tomate triturado, 100 g queso rallado'],
+['Pimientos del piquillo rellenos de espinacas',true,null,30,'1 bote pimientos del piquillo, 300 g espinacas congeladas, 150 g queso de cabra, 250 ml bechamel'],
+['Berenjena a la parmesana',true,null,50,'3 berenjenas, 400 g tomate triturado, 1 mozzarella, 50 g queso parmesano rallado, 1 cucharadita orégano'],
+['Dados de verdura a la parmesana',true,null,45,'1 berenjena, 1 calabacín, 1 pimiento rojo, 400 g tomate triturado, 1 mozzarella, 50 g queso parmesano rallado'],
+['Gratín de verduras de invierno',true,null,40,'1 brócoli, 1 coliflor, 500 ml bechamel, 100 g queso rallado'],
+['Gratín de espinacas con queso azul',true,null,30,'900 g espinacas congeladas, 100 g queso azul, 500 ml bechamel, 50 g queso rallado'],
+['Macarrones gratinados con champiñones',true,null,35,'400 g macarrones, 400 g champiñones, 1 cebolla, 200 ml nata para cocinar, 100 g queso rallado'],
+['Pastel de calabacín',false,null,50,'3 calabacines, 1 cebolla, 4 huevos, 200 ml nata para cocinar, 100 g queso rallado'],
+['Pastel de verduras con champiñones',false,null,50,'2 calabacines, 2 zanahorias, 1 puerro, 300 g champiñones, 4 huevos, 200 ml nata para cocinar, 50 g queso rallado'],
+['Pastel de patata, cebolla y queso',false,null,60,'1 kg patatas, 2 cebollas, 4 huevos, 200 ml nata para cocinar, 150 g queso rallado'],
+['Soufflé de pimientos rojos',false,null,40,'1 bote pimientos del piquillo, 4 huevos, 200 ml nata para cocinar, 50 g queso rallado'],
+['Coliflor a la crema',false,null,30,'1 coliflor, 250 ml bechamel, 50 g queso rallado'],
+['Coliflor asada con pimentón',false,null,35,'1 coliflor, 1 cucharadita pimentón, 1 cucharadita comino, 3 cucharadas aceite'],
+['Coles de Bruselas con queso azul',false,null,25,'600 g coles de Bruselas, 150 g queso azul, 200 ml nata para cocinar'],
+['Tortilla de calabacín',false,null,25,'2 calabacines, 1 cebolla, 6 huevos'],
+['Lasaña boloñesa',true,'carne',60,'12 placas lasaña, 500 g carne picada mixta, 1 cebolla, 1 zanahoria, 400 g tomate triturado, 500 ml bechamel, 100 g queso rallado'],
+['Lasaña de espinacas, york y champiñones',true,'carne',50,'12 placas lasaña, 450 g espinacas congeladas, 150 g jamón cocido, 300 g champiñones, 500 ml bechamel, 100 g queso rallado'],
+['Moussaka de carne',true,'carne',70,'3 berenjenas, 2 patatas, 500 g carne picada mixta, 1 cebolla, 400 g tomate triturado, 1 cucharadita canela, 500 ml bechamel, 50 g queso rallado'],
+['Canelones de carne',true,'carne',60,'16 placas canelones, 500 g carne picada mixta, 1 cebolla, 1 zanahoria, 200 g tomate triturado, 500 ml bechamel, 50 g queso rallado'],
+['Canelones de pollo',true,'carne',60,'16 placas canelones, 400 g pechuga pollo, 1 cebolla, 200 g champiñones, 500 ml bechamel, 50 g queso rallado'],
+['Hachís parmentier',true,'carne',60,'1 kg patatas, 200 ml leche, 500 g carne picada mixta, 1 cebolla, 1 zanahoria, 200 g tomate triturado, 50 g queso rallado'],
+['Canelones de atún',true,'pescado',40,'16 placas canelones, 3 latas atún, 1 cebolla, 200 g tomate frito, 2 huevos, 500 ml bechamel, 50 g queso rallado'],
+['Pastel de atún',false,'pescado',50,'3 latas atún, 4 huevos, 200 ml nata para cocinar, 200 g tomate frito, 1 cebolla'],
+['Fideuá de la huerta',false,null,40,'400 g fideos gruesos, 1 calabacín, 1 berenjena, 1 pimiento rojo, 1 cebolla, 2 tomates, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de verduras'],
+['Fideuá de habitas, ajetes y setas',false,null,40,'400 g fideos gruesos, 300 g habitas congeladas, 1 manojo ajos tiernos, 300 g setas, 2 tomates, 1 sobre azafrán, 1 l caldo de verduras'],
+['Arroz empedrado',false,null,45,'300 g arroz, 1 bote alubias blancas cocidas, 1 bote garbanzos cocidos, 2 tomates, 1 cabeza ajos, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de verduras'],
+['Arroz de bancal',false,null,50,'300 g arroz, 4 alcachofas, 200 g judías verdes, 1 pimiento rojo, 150 g habitas congeladas, 2 tomates, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de verduras'],
+['Arroz con habitas y ajetes',false,null,40,'300 g arroz, 400 g habitas congeladas, 1 manojo ajos tiernos, 2 tomates, 1 sobre azafrán, 1 l caldo de verduras'],
+['Arroz biryani de verduras',false,null,35,'300 g arroz basmati, 1 cebolla, 2 zanahorias, 150 g guisantes congelados, 1 yogur natural, 2 cucharadas curry en polvo, 50 g pasas'],
+['Arroz tres delicias',false,'carne',25,'300 g arroz, 150 g guisantes congelados, 2 zanahorias, 3 huevos, 150 g jamón cocido, 3 cucharadas salsa de soja'],
+['Guiso de aletría',false,null,30,'200 g fideos finos, 2 patatas, 1 cebolla, 1 pimiento rojo, 2 tomates, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de verduras'],
+['Pasta con pisto',false,null,30,'400 g macarrones, 1 calabacín, 1 pimiento rojo, 1 pimiento verde, 1 cebolla, 400 g tomate triturado'],
+['Pasta putanesca vegana',false,null,20,'400 g espaguetis, 400 g tomate triturado, 100 g aceitunas negras, 2 cucharadas alcaparras, 3 dientes ajo, 1 pizca guindilla molida, 1 cucharadita orégano'],
+['Pasta napolitana',false,null,25,'400 g pasta, 400 g tomate triturado, 1 cebolla, 2 dientes ajo, 1 manojo albahaca, 50 g queso parmesano rallado'],
+['Pasta a la mostaza',false,null,20,'400 g pasta, 200 ml nata para cocinar, 2 cucharadas mostaza, 200 g champiñones'],
+['Fusilli a la crema de espinacas',false,null,20,'400 g fusilli, 300 g espinacas, 200 ml nata para cocinar, 2 dientes ajo, 50 g queso parmesano rallado'],
+['Tallarines al pesto',false,null,15,'400 g tallarines, 50 g queso parmesano rallado'],
+['Tallarines chinos con verduras',false,null,20,'400 g tallarines, 2 zanahorias, 1 pimiento rojo, 200 g champiñones, 150 g brotes de soja, 3 cucharadas salsa de soja'],
+['Tortellini de espinacas a la crema',false,null,15,'500 g tortellini de espinacas, 200 ml nata para cocinar, 50 g queso parmesano rallado'],
+['Pasta carbonara',false,'carne',20,'400 g espaguetis, 150 g bacon, 3 huevos, 80 g queso parmesano rallado'],
+['Macarrones boloñesa',true,'carne',35,'400 g macarrones, 400 g carne picada mixta, 1 cebolla, 1 zanahoria, 400 g tomate triturado, 50 g queso rallado'],
+['Macarrones con chorizo',true,'carne',30,'400 g macarrones, 1 chorizo, 1 cebolla, 400 g tomate triturado, 50 g queso rallado'],
+['Migas con tropezones',false,'carne',40,'500 g pan del día anterior, 1 chorizo, 100 g panceta, 1 pimiento verde, 6 dientes ajo, 1 cucharadita pimentón'],
+['Fideuá de carne y verduras',false,'carne',45,'400 g fideos gruesos, 400 g magro de cerdo, 1 pimiento rojo, 1 cebolla, 2 tomates, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de pollo'],
+['Fideuá de pollo y ajos tiernos',false,'carne',45,'400 g fideos gruesos, 4 contramuslos pollo, 1 manojo ajos tiernos, 1 pimiento rojo, 2 tomates, 1 sobre azafrán, 1 l caldo de pollo'],
+['Arroz de magro y verduras',false,'carne',45,'300 g arroz, 400 g magro de cerdo, 1 pimiento rojo, 200 g judías verdes, 2 tomates, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de pollo'],
+['Arroz con costillejas',false,'carne',60,'300 g arroz, 500 g costillas de cerdo, 1 pimiento rojo, 2 tomates, 2 dientes ajo, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de pollo'],
+['Fideuá de marisco',false,'pescado',45,'400 g fideos gruesos, 400 g sepia limpia, 300 g gambas, 1 pimiento rojo, 2 tomates, 1 cucharadita pimentón, 1 sobre azafrán, 1 l caldo de pescado'],
+['Arroz negro',false,'pescado',45,'300 g arroz, 400 g sepia limpia, 2 sobres tinta de calamar, 1 pimiento verde, 1 cebolla, 2 tomates, 1 l caldo de pescado'],
+['Macarrones con atún',false,'pescado',25,'400 g macarrones, 3 latas atún, 400 g tomate frito, 1 cebolla, 50 g queso rallado'],
+['Pollo tikka masala con arroz',true,'carne',45,'600 g pechuga pollo, 2 yogures naturales, 1 cebolla, 400 g tomate triturado, 200 ml nata para cocinar, 2 cucharadas curry en polvo, 1 cucharadita jengibre molido, 2 dientes ajo, 300 g arroz'],
+['Pollo satay con arroz',true,'carne',30,'600 g pechuga pollo, 1 cucharadita curry en polvo, 300 g arroz'],
+['Pollo al curry con arroz',true,'carne',35,'600 g pechuga pollo, 1 cebolla, 1 manzana, 400 ml leche de coco, 2 cucharadas curry en polvo, 300 g arroz'],
+['Pollo a la cerveza',true,'carne',50,'8 contramuslos pollo, 1 cebolla, 2 zanahorias, 330 ml cerveza, 2 dientes ajo, 1 hoja laurel'],
+['Pollo al vino tinto',true,'carne',50,'8 contramuslos pollo, 1 cebolla, 2 zanahorias, 200 g champiñones, 250 ml vino tinto, 1 hoja laurel'],
+['Pollo al ajo cabañil',true,'carne',45,'8 contramuslos pollo, 6 dientes ajo, 1 cucharadita pimentón, 100 ml vinagre, 4 patatas'],
+['Pollo en salsa de almendras',true,'carne',50,'8 contramuslos pollo, 80 g almendras, 1 rebanada pan, 1 cebolla, 4 dientes ajo, 1 vaso vino blanco, 1 sobre azafrán, 500 ml caldo de pollo'],
+['Pollo al chilindrón',true,'carne',50,'8 contramuslos pollo, 2 pimientos rojos, 1 cebolla, 400 g tomate triturado, 2 dientes ajo, 1 vaso vino blanco'],
+['Pollo a la cazadora',true,'carne',50,'8 contramuslos pollo, 300 g champiñones, 1 cebolla, 2 zanahorias, 400 g tomate triturado, 1 vaso vino blanco, 1 hoja laurel'],
+['Pollo a la sidra',true,'carne',50,'8 contramuslos pollo, 2 manzanas, 1 cebolla, 500 ml sidra, 1 hoja laurel'],
+['Fricasé de pollo al pimentón',true,'carne',35,'600 g pechuga pollo, 1 cebolla, 200 g champiñones, 200 ml nata para cocinar, 1 cucharada pimentón, 300 g arroz'],
+['Pollo teriyaki con arroz',false,'carne',25,'600 g pechuga pollo, 100 ml salsa teriyaki, 1 brócoli, 300 g arroz'],
+['Cuscús de pollo',true,'carne',35,'300 g cuscús, 400 g pechuga pollo, 1 calabacín, 2 zanahorias, 1 bote garbanzos cocidos, 1 cucharadita comino, 500 ml caldo de pollo'],
+['Rustidera de pollo',false,'carne',60,'8 muslos pollo, 4 patatas, 1 cebolla, 1 pimiento rojo, 1 limón, 4 dientes ajo, 1 cucharadita romero'],
+['Asado de pollo a la mostaza',false,'carne',60,'8 muslos pollo, 4 patatas, 2 cucharadas mostaza, 1 cucharada miel, 1 limón'],
+['Picantón asado',false,'carne',60,'2 picantones, 4 patatas, 1 limón, 4 dientes ajo, 1 cucharadita tomillo'],
+['Estofado de ternera',true,'carne',120,'700 g ternera para guisar, 4 patatas, 2 zanahorias, 1 cebolla, 150 g guisantes congelados, 1 vaso vino tinto, 1 hoja laurel'],
+['Ragú de ternera',true,'carne',120,'700 g ternera para guisar, 1 cebolla, 2 zanahorias, 400 g tomate triturado, 1 vaso vino tinto'],
+['Ternera a la jardinera',true,'carne',120,'700 g ternera para guisar, 150 g guisantes congelados, 2 zanahorias, 150 g judías verdes, 2 patatas, 1 cebolla, 1 vaso vino blanco'],
+['Ternera estofada con vino y setas',true,'carne',120,'700 g ternera para guisar, 300 g setas, 1 cebolla, 2 zanahorias, 1 vaso vino tinto'],
+['Ternera strogonoff con arroz',true,'carne',35,'600 g ternera en tiras, 300 g champiñones, 1 cebolla, 200 ml nata para cocinar, 1 cucharada mostaza, 1 cucharadita pimentón, 300 g arroz'],
+['Goulash con patatas',true,'carne',120,'700 g ternera para guisar, 2 cebollas, 1 pimiento rojo, 4 patatas, 400 g tomate triturado, 2 cucharadas pimentón'],
+['Carrilleras estofadas',true,'carne',150,'800 g carrilleras de cerdo, 1 cebolla, 2 zanahorias, 1 vaso vino tinto, 1 hoja laurel'],
+['Magra con tomate',true,'carne',60,'600 g magro de cerdo, 800 g tomate triturado, 2 pimientos verdes, 1 cebolla, 2 dientes ajo'],
+['Cerdo agridulce con arroz',true,'carne',35,'600 g lomo de cerdo, 1 pimiento rojo, 1 pimiento verde, 1 cebolla, 1 lata piña en su jugo, 3 cucharadas salsa de soja, 2 cucharadas tomate frito, 2 cucharadas vinagre, 1 cucharada azúcar, 300 g arroz'],
+['Cerdo desmenuzado a la barbacoa con arroz',true,'carne',180,'1 kg paleta de cerdo, 1 cebolla, 200 ml salsa barbacoa, 300 g arroz'],
+['Salteado oriental de ternera con arroz',false,'carne',25,'500 g ternera en tiras, 1 pimiento rojo, 1 cebolla, 1 brócoli, 3 cucharadas salsa de soja, 1 cucharadita jengibre molido, 300 g arroz'],
+['Lomo al ajillo',false,'carne',30,'600 g lomo de cerdo, 6 dientes ajo, 1 vaso vino blanco, 4 patatas'],
+['Solomillo a la mostaza',false,'carne',35,'2 solomillos de cerdo, 200 ml nata para cocinar, 2 cucharadas mostaza, 4 patatas'],
+['Solomillo al roquefort',false,'carne',35,'2 solomillos de cerdo, 150 g queso roquefort, 200 ml nata para cocinar, 4 patatas'],
+['Solomillo a la pimienta',false,'carne',35,'2 solomillos de cerdo, 200 ml nata para cocinar, 1 cucharada pimienta verde, 4 patatas'],
+['Merluza en salsa verde',false,'pescado',25,'800 g merluza en lomos, 200 g guisantes congelados, 4 dientes ajo, 1 manojo perejil, 1 vaso vino blanco, 1 cucharada harina'],
+['Merluza con pisto a la parmesana',false,'pescado',40,'800 g merluza en lomos, 1 calabacín, 1 pimiento rojo, 1 cebolla, 400 g tomate triturado, 50 g queso parmesano rallado'],
+['Pudin de merluza',false,'pescado',60,'500 g merluza, 4 huevos, 200 ml nata para cocinar, 200 g tomate frito'],
+['Marmitako',true,'pescado',45,'600 g atún fresco, 4 patatas, 1 pimiento verde, 1 pimiento rojo, 1 cebolla, 2 tomates, 1 cucharadita pimentón, 1 l caldo de pescado'],
+['Bacalao con tomate y pimientos',true,'pescado',45,'600 g bacalao desalado, 400 g tomate triturado, 2 pimientos rojos, 1 cebolla, 4 patatas'],
+['Gazpacho',false,null,15,'1 kg tomates, 1 pepino, 1 pimiento verde, 1 diente ajo, 50 ml vinagre, 100 ml aceite'],
+['Gazpacho de sandía',false,null,15,'1 kg sandía, 500 g tomates, 1 pepino, 1 pimiento rojo, 50 ml vinagre, 50 ml aceite'],
+['Salmorejo',false,null,15,'1 kg tomates, 150 g pan, 1 diente ajo, 100 ml aceite, 2 huevos'],
+['Salmorejo de remolacha',false,null,15,'700 g tomates, 2 remolachas cocidas, 150 g pan, 1 diente ajo, 100 ml aceite'],
+['Ensalada murciana',false,'pescado',15,'4 tomates, 1 cebolleta, 2 huevos, 1 lata atún, 100 g aceitunas negras'],
+['Ensaladilla rusa',false,null,30,'4 patatas, 2 zanahorias, 150 g guisantes congelados, 3 huevos, 100 g aceitunas, 200 g mayonesa'],
+['Ensalada de lombarda a la naranja',false,null,15,'0.5 lombarda, 2 naranjas, 1 manzana, 50 g nueces, 3 cucharadas aceite, 1 cucharada vinagre'],
+['Tabulé',false,null,15,'250 g cuscús, 2 tomates, 1 pepino, 1 cebolleta, 1 manojo perejil, 1 manojo hierbabuena, 2 limones, 4 cucharadas aceite'],
+['Ensalada de pasta',false,null,20,'300 g pasta, 2 tomates, 1 pimiento rojo, 200 g maíz dulce, 100 g aceitunas, 100 g queso fresco'],
+['Ensalada de pasta al pesto con queso de cabra',false,null,20,'300 g pajaritas, 150 g queso de cabra, 200 g tomates cherry'],
+['Ensalada Waldorf',false,null,15,'1 lechuga, 2 manzanas, 2 ramas apio, 50 g nueces, 1 yogur natural, 2 cucharadas mayonesa'],
+['Ensalada romesco con quinoa',false,null,25,'1 lechuga, 150 g quinoa, 2 tomates, 1 bote pimientos asados'],
+['Vinagreta de alcachofas y patatas',false,null,25,'1 bote corazones de alcachofa, 2 patatas, 1 pimiento rojo, 1 cebolleta, 4 cucharadas aceite, 2 cucharadas vinagre'],
+['Crudités con salsa de queso y miel',false,null,15,'2 zanahorias, 1 pepino, 2 ramas apio, 1 pimiento rojo']
+];
+EXTRA.push(...FOODTOPIA);
+const SALSAS_POSTRES=[["Alioli vegano (all i oli)", false, null, 10, "100 ml leche de soja sin azúcar, 2 dientes ajo, 200 ml aceite de girasol, 1 cucharadita zumo de limón", "salsa"], ["Alioli al pimentón", false, null, 10, "100 ml leche de soja sin azúcar, 2 dientes ajo, 200 ml aceite de girasol, 1 cucharadita zumo de limón, 1 cucharadita pimentón", "salsa"], ["Mojo picón", false, null, 10, "4 dientes ajo, 1 cucharadita comino, 1 cucharada pimentón, 60 ml vinagre, 120 ml aceite de oliva", "salsa"], ["Mojo verde", false, null, 10, "1 manojo cilantro, 1 pimiento verde, 3 dientes ajo, 1 cucharadita comino, 50 ml vinagre, 120 ml aceite de oliva", "salsa"], ["Salsa brava casera", false, null, 30, "1 cebolla, 2 dientes ajo, 400 g tomate triturado, 1 cucharadita pimentón dulce, 1 cucharadita pimentón picante, 1 cucharada harina, 200 ml caldo de verduras, aceite", "salsa"], ["Tzatziki (salsa satziki)", false, null, 10, "2 yogures griegos, 1 pepino, 1 diente ajo, 1 cucharada zumo de limón, 1 cucharada aceite de oliva, 6 hojas hierbabuena", "salsa"], ["Salsa rémoulade con pasas", false, null, 10, "150 g mayonesa, 1 cucharadita mostaza, 1 cucharada pepinillos picados, 1 cucharada alcaparras, 1 cucharada pasas, 1 cucharada perejil picado", "salsa"], ["Salsa de curry con pasas", false, null, 20, "1 cebolla, 1 manzana, 1 cucharada curry en polvo, 200 ml leche de coco, 30 g pasas, aceite", "salsa"], ["Mezcla ras el hanout casera", true, null, 10, "2 cucharaditas comino, 2 cucharaditas cilantro molido, 1 cucharadita canela, 1 cucharadita jengibre molido, 1 cucharadita cúrcuma, 1 cucharadita pimentón, 1/2 cucharadita pimienta negra", "salsa"], ["Passata con orégano y alcaparras", false, null, 20, "400 g tomate triturado, 1 diente ajo, 1 cucharadita orégano, 1 cucharada alcaparras, aceite de oliva", "salsa"], ["Salsa tártara", false, null, 10, "150 g mayonesa, 1 huevo cocido, 1 cucharada pepinillos, 1 cucharada alcaparras, 1/2 cebolleta, 1 cucharada perejil", "salsa"], ["Salsa romesco", false, null, 35, "2 tomates, 1 cabeza ajos, 1 ñora, 40 g almendras tostadas, 20 g avellanas, 1 rebanada pan tostado, 2 cucharadas vinagre, 100 ml aceite de oliva", "salsa"], ["Pesto de albahaca", true, null, 10, "1 manojo albahaca, 40 g piñones, 40 g queso parmesano rallado, 1 diente ajo, 100 ml aceite de oliva", "salsa"], ["Tapenade (picada de olivas negras)", false, null, 10, "150 g aceitunas negras sin hueso, 1 cucharada alcaparras, 1 diente ajo, 1 cucharadita zumo de limón, 3 cucharadas aceite de oliva, tomillo", "salsa"], ["Salsa de queso azul", false, null, 10, "100 g queso azul, 200 ml nata para cocinar", "salsa"], ["Salsa de queso y miel", false, null, 10, "200 g queso fresco batido, 1 cucharada miel de Murcia, 1 cucharadita mostaza", "salsa"], ["Salsa de miel y mostaza", false, null, 10, "2 cucharadas mostaza, 1 cucharada miel, 1 cucharada vinagre, 4 cucharadas aceite de oliva", "salsa"], ["Salsa satay", false, null, 10, "4 cucharadas crema de cacahuete, 150 ml leche de coco, 2 cucharadas salsa de soja, 1 lima, 1 cucharadita jengibre molido, 1 cucharadita miel", "salsa"], ["Salsa verde", false, null, 15, "4 dientes ajo, 1 cucharada harina, 1 vaso vino blanco, 1 vaso caldo, 1 manojo perejil, aceite de oliva", "salsa"], ["Salsa de naranja (o de limón) para postres", false, null, 10, "200 ml zumo de naranja, 1 cucharada maicena, 2 cucharadas miel o azúcar moreno, ralladura de 1 naranja", "salsa"], ["Salsa de chocolate negro (o blanco)", false, null, 10, "100 g chocolate negro 70 %, 100 ml nata, 1 cucharadita aceite de oliva suave", "salsa"], ["Sirope de fresa", false, null, 10, "300 g fresas, 2 cucharadas miel o azúcar, 1 cucharada zumo de limón", "salsa"], ["Brownie integral", true, null, 35, "150 g chocolate negro 70 %, 100 g aceite de oliva suave, 3 huevos, 100 g azúcar moreno, 80 g harina integral, 20 g cacao puro, 80 g nueces", "postre"], ["Tarta de zanahoria con salsa de naranja", true, null, 60, "300 g zanahoria rallada, 3 huevos, 150 g azúcar moreno, 150 ml aceite de oliva suave, 200 g harina integral, 1 sobre levadura química, 1 cucharadita canela, 60 g nueces, ralladura de 1 naranja", "postre"], ["Tarta de queso con sirope de fresa", true, null, 40, "500 g queso crema, 3 huevos, 200 ml nata, 100 g azúcar, 1 cucharada harina", "postre"], ["Tarta de yogur con queso", false, null, 50, "2 yogures naturales, 200 g queso fresco batido, 3 huevos, 80 g azúcar, 2 cucharadas maicena, ralladura de 1 limón", "postre"], ["Pan de Calatrava", false, null, 60, "4 magdalenas, 500 ml leche, 4 huevos, 180 g azúcar, piel de limón, canela en rama", "postre"], ["Calatrava de café", false, null, 60, "4 magdalenas, 500 ml leche, 4 huevos, 180 g azúcar, 1 cucharada café soluble, piel de limón, canela en rama", "postre"], ["Crujiente de manzana asada", false, null, 45, "4 manzanas, 1 cucharadita canela, 1 cucharada miel, 60 g copos de avena, 40 g harina integral, 40 g almendra molida, 50 g aceite de coco o mantequilla, 30 g azúcar moreno", "postre"], ["Manzana asada al ron", false, null, 45, "4 manzanas reineta, 4 cucharaditas miel, 4 cucharadas ron, canela", "postre"], ["Pera asada al vino", false, null, 40, "4 peras, 500 ml vino tinto, 2 cucharadas miel, 1 rama canela, piel de naranja", "postre"], ["Borrachito de naranja (o de limón)", false, null, 15, "1 bizcocho casero o 8 bizcochos de soletilla, 200 ml zumo de naranja, 2 cucharadas miel, 1 cucharada licor de naranja, canela", "postre"], ["Tarta de bizcocho y chocolate", false, null, 30, "1 bizcocho casero, 200 g chocolate negro, 200 ml nata, 100 ml café o leche para empapar", "postre"], ["Tarta de 3 chocolates", false, null, 40, "16 galletas, 50 g mantequilla, 3 sobres cuajada, 750 ml leche, 300 ml nata, 100 g chocolate negro, 100 g chocolate con leche, 100 g chocolate blanco, 60 g azúcar", "postre"], ["Torta de Santiago", true, null, 50, "250 g almendra molida, 250 g azúcar, 5 huevos, ralladura de 1 limón, canela, azúcar glas", "postre"], ["Bizcocho de manzana", true, null, 55, "3 huevos, 120 g azúcar moreno, 120 ml aceite de oliva suave, 1 yogur natural, 200 g harina integral, 1 sobre levadura química, 2 manzanas, canela", "postre"], ["Bizcocho de chocolate blanco", true, null, 45, "3 huevos, 100 g azúcar, 100 g chocolate blanco, 100 ml aceite suave, 1 yogur natural, 180 g harina, 1 sobre levadura química", "postre"], ["Crema de chocolate al brandy", false, null, 15, "500 ml leche, 150 g chocolate negro 70 %, 2 cucharadas maicena, 2 cucharadas azúcar, 2 cucharadas brandy", "postre"], ["Crema de chocolate a la naranja", false, null, 15, "500 ml leche, 150 g chocolate negro 70 %, 2 cucharadas maicena, 2 cucharadas azúcar, 1 naranja", "postre"], ["Crema de café irlandés", false, null, 15, "500 ml leche, 2 cucharadas café soluble, 2 cucharadas maicena, 3 cucharadas azúcar moreno, 2 cucharadas whisky, nata montada", "postre"], ["Crema de yogur con queso y miel", false, null, 5, "4 yogures griegos, 200 g queso fresco batido, 3 cucharadas miel, nueces o fruta", "postre"], ["Tiramisú", false, null, 30, "250 g mascarpone, 3 huevos, 60 g azúcar, 200 ml café frío, 20 bizcochos de soletilla, cacao puro", "postre"], ["Arroz con leche", false, null, 50, "1 l leche, 100 g arroz, 80 g azúcar, 1 rama canela, piel de limón, canela molida", "postre"], ["Leche frita", false, null, 40, "500 ml leche, 60 g maicena, 80 g azúcar, 1 rama canela, piel de limón, 2 huevos, 50 g harina, 200 ml aceite de girasol, 1 cucharadita canela molida", "postre"], ["Flan de café", false, null, 50, "500 ml leche, 4 huevos, 80 g azúcar, 1 cucharada café soluble, caramelo líquido", "postre"], ["Crema catalana", false, null, 25, "500 ml leche, 4 yemas, 80 g azúcar, 20 g maicena, piel de limón, canela, azúcar para quemar", "postre"], ["Mousse de chocolate", false, null, 20, "200 g chocolate negro 70 %, 4 huevos, 1 cucharada azúcar", "postre"], ["Tarta de turrón", false, null, 25, "200 g turrón de Jijona, 400 ml nata, 200 ml leche, 1 sobre cuajada, galletas para la base, 40 g mantequilla", "postre"], ["Hummus de chocolate", false, null, 10, "1 bote garbanzos cocidos, 3 cucharadas cacao puro, 4 cucharadas miel o sirope de dátil, 2 cucharadas crema de cacahuete, 1 cucharadita vainilla, 50 ml bebida vegetal", "postre"]];
+EXTRA.push(...SALSAS_POSTRES);
+// Salsa que acompaña a cada plato (según cómo los servía Foodtopia en sus menús, o por tradición en arroces y fideuás)
+const SALSA_DE={'Patatas bravas':'Salsa brava casera','Patatas con mojo picón':'Mojo picón','Patatas camperas':'Alioli al pimentón',
+ 'Bowl clásico con passata':'Salsa rémoulade con pasas','Bowl griego con tzatziki':'Tzatziki (salsa satziki)','Bowl magrebí':'Mezcla ras el hanout casera','Bowl verde':'Salsa romesco',
+ 'Crudités con salsa de queso y miel':'Salsa de queso y miel','Ensalada romesco con quinoa':'Salsa romesco','Tallarines al pesto':'Pesto de albahaca','Ensalada de pasta al pesto con queso de cabra':'Pesto de albahaca',
+ 'Pollo satay con arroz':'Salsa satay','Hummus clásico':'Tapenade (picada de olivas negras)',
+ 'Fideuá de la huerta':'Alioli vegano (all i oli)','Fideuá de habitas, ajetes y setas':'Alioli vegano (all i oli)','Fideuá de carne y verduras':'Alioli vegano (all i oli)','Fideuá de pollo y ajos tiernos':'Alioli vegano (all i oli)','Fideuá de marisco':'Alioli vegano (all i oli)',
+ 'Arroz empedrado':'Alioli vegano (all i oli)','Arroz de bancal':'Alioli vegano (all i oli)','Arroz con habitas y ajetes':'Alioli vegano (all i oli)','Arroz negro':'Alioli vegano (all i oli)',
+ 'Tarta de zanahoria con salsa de naranja':'Salsa de naranja (o de limón) para postres','Brownie integral':'Salsa de chocolate negro (o blanco)','Tarta de queso con sirope de fresa':'Sirope de fresa'};
+const esPlato=r=>!r.course||r.course=='plato';
+function salsaDe(r){const n=r&&SALSA_DE[r.name];return n?recetas.find(x=>x.course=='salsa'&&x.name==n)||null:null}
+// Recetas del menú más sus salsas (para batch cooking y lista de la compra)
+function idsDelMenu(){const ids=new Set();Object.values(menu).forEach(id=>{ids.add(id);const sa=salsaDe(recetas.find(x=>x.id==id));if(sa)ids.add(sa.id)});return ids}
 const BASICOS=['sal','aceite','pimentón','laurel','comino','vinagre'];
 
 const $m=document.getElementById('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb,session=null,hh=null,miembros=0,recetas=[],compra=[],tuppers=[],despensa=[],menu={},vista='hoy',faltaRating=false,msg='',editId=null,faltaSQL=false;
+let filtroRec='plato';
+let sb,session=null,hh=null,miembros=0,recetas=[],compra=[],tuppers=[],despensa=[],menu={},vista='hoy',faltaRating=false,faltaCourse=false,msg='',editId=null,faltaSQL=false;
 let alta={},altaOtro='',altaFecha='',habSel=new Set(),listaPrev=null,listaTxt='';
 let lote=JSON.parse(localStorage.getItem('lote')||'{}');       // {recipeId: raciones}
 let congelar=JSON.parse(localStorage.getItem('congelar')||'{}'); // {recipeId: raciones a congelar}
@@ -186,7 +380,7 @@ function startRealtime(){
 }
 function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}liveOn=false}
 
-function tags(r){return (r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
+function tags(r){return (r.course=='salsa'?'<span class="tag">salsa</span>':r.course=='postre'?'<span class="tag">postre</span>':'')+(salsaDe(r)?`<span class="tag">+ ${esc(salsaDe(r).name)}</span>`:'')+(r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
 const TABS=[['hoy','Hoy'],['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa']];
 function setChrome(show){document.getElementById('burger').hidden=!show;document.getElementById('perfilbtn').hidden=!show;if(!show)cerrar()}
 function cerrar(){document.body.classList.remove('open')}
@@ -222,15 +416,16 @@ async function boot(){
  await loadData(); startRealtime(); draw();
 }
 async function loadData(){
- const [r,e,c,tp,pa,mb]=await Promise.all([
+ const [r,e,c,tp,pa,mb,cs]=await Promise.all([
   sb.from('recipes').select('*').order('name'),
   sb.from('menu_entries').select('*'),
   sb.from('shopping_items').select('*').order('created_at'),
   sb.from('tuppers').select('*').order('frozen_on'),
   sb.from('pantry_items').select('*').order('name'),
-  sb.from('household_members').select('user_id',{count:'exact',head:true}).eq('household_id',hh.id)]);
+  sb.from('household_members').select('user_id',{count:'exact',head:true}).eq('household_id',hh.id),
+  sb.from('recipes').select('course').limit(1)]);
  recetas=(r.data||[]).map(x=>Object.assign({servings:4},x)); menu={}; compra=c.data||[]; tuppers=tp.data||[];
- despensa=pa.data||[]; faltaSQL=!!pa.error; faltaRating=recetas.length>0&&recetas[0].rating===undefined; miembros=mb.count||0;
+ despensa=pa.data||[]; faltaSQL=!!pa.error; faltaRating=recetas.length>0&&recetas[0].rating===undefined; miembros=mb.count||0; faltaCourse=!!cs.error;
  (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
  Object.keys(lote).forEach(id=>{if(!recetas.some(x=>x.id==id)){delete lote[id];delete congelar[id]}});
 }
@@ -268,12 +463,13 @@ function draw(){
 
 /* ---------- Menú ---------- */
 function drawMenu(){
- const opts=sel=>'<option value="">—</option>'+recetas.map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
+ const opts=(sel,c)=>'<option value="">—</option>'+recetas.filter(r=>c=='postre'?r.course=='postre':esPlato(r)).map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
  shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+
- `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍.</small><div class="err ok">${esc(msg)}</div></div>`+
- DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+['comida','cena'].map(c=>{
-  const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id);
-  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`}).join('')+'</div>').join(''));
+ (faltaCourse?'<div class="card warn"><small>Para tener salsa y postre del día, ejecuta 006_platos_salsas_postres.sql en Supabase (SQL Editor).</small></div>':'')+
+ `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍. Si hay postres, añade uno para cada día.</small><div class="err ok">${esc(msg)}</div></div>`+
+ DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+comidas().map(c=>{
+  const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id),sa=c!='postre'&&salsaDe(r);
+  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id,c)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`+(sa?`<div style="margin:-2px 0 8px 0"><small>+ ${esc(sa.name)}</small></div>`:'')}).join('')+'</div>').join(''));
  $m.querySelectorAll('select').forEach(s=>s.onchange=async()=>{
   const day=+s.dataset.d,meal=s.dataset.c;
   const q=s.value?sb.from('menu_entries').upsert({household_id:hh.id,day,meal,recipe_id:s.value},{onConflict:'household_id,day,meal'})
@@ -283,14 +479,15 @@ function drawMenu(){
  document.getElementById('prop').onclick=()=>proponerMenu(false);
  const rh=document.getElementById('rehacer');if(rh)rh.onclick=()=>{if(confirm('Se borrará el menú actual y se propondrá uno nuevo. ¿Seguir?'))proponerMenu(true)};
  const tl=document.getElementById('tolote');
- if(tl)tl.onclick=()=>{lote={};congelar={};new Set(Object.values(menu)).forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();vista='cocinar';msg='';draw()};
+ if(tl)tl.onclick=()=>{lote={};congelar={};idsDelMenu().forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();vista='cocinar';msg='';draw()};
 }
 
 /* ---------- Menos pensar: propuesta de menú y pantalla de hoy ---------- */
+const comidas=()=>['comida','cena'].concat(!faltaCourse&&recetas.some(r=>r.course=='postre')?['postre']:[]);
 const MAX_CARNE=4, DIAS_ANTIGUO=60;
 function edadDias(d){const hoy=new Date().toLocaleDateString('sv');return Math.round((new Date(hoy+'T00:00:00')-new Date(d+'T00:00:00'))/864e5)}
 async function proponerMenu(todo){
- const cands=recetas.filter(r=>r.kind!='pescado'&&!(r.rating<0));
+ const cands=recetas.filter(r=>esPlato(r)&&r.kind!='pescado'&&!(r.rating<0));
  if(!cands.length){msg='No hay recetas que proponer (se excluyen las de pescado y las marcadas con 👎).';return draw()}
  const cur=todo?{}:Object.assign({},menu),cnt={};let carnes=0;
  Object.values(cur).forEach(id=>{cnt[id]=(cnt[id]||0)+1;const r=recetas.find(x=>x.id==id);if(r&&r.kind=='carne')carnes++});
@@ -307,6 +504,12 @@ async function proponerMenu(todo){
   const r=pool[i];cur[k]=r.id;cnt[r.id]=(cnt[r.id]||0)+1;if(r.kind=='carne')carnes++;prev=r.id;
   rows.push({household_id:hh.id,day:d,meal:c,recipe_id:r.id});
  }
+ const postres=faltaCourse?[]:recetas.filter(r=>r.course=='postre'&&!(r.rating<0));
+ if(postres.length){const pc={};Object.keys(cur).filter(k=>k.endsWith('|postre')).forEach(k=>pc[cur[k]]=(pc[cur[k]]||0)+1);
+  for(let d=0;d<7;d++){const k=d+'|postre';if(cur[k])continue;
+   let pool=postres.filter(r=>!pc[r.id]);if(!pool.length)pool=postres;
+   const w=pool.map(r=>r.rating>0?3:1);let x=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<pool.length-1&&(x-=w[i])>0)i++;
+   const r=pool[i];cur[k]=r.id;pc[r.id]=(pc[r.id]||0)+1;rows.push({household_id:hh.id,day:d,meal:'postre',recipe_id:r.id})}}
  if(!rows.length){msg='El menú ya está completo.';return draw()}
  if(todo){const {error}=await sb.from('menu_entries').delete().eq('household_id',hh.id);if(error){msg=error.message;return draw()}}
  const {error}=await sb.from('menu_entries').upsert(rows,{onConflict:'household_id,day,meal'});
@@ -316,8 +519,8 @@ async function proponerMenu(todo){
 function drawHoy(){
  const hoy=(new Date().getDay()+6)%7,man=(hoy+1)%7;
  const rac=r=>tuppers.filter(t=>t.recipe_id==r.id).reduce((a,t)=>a+t.portions,0);
- const plan=d=>['comida','cena'].map(c=>({c,r:recetas.find(x=>x.id==menu[d+'|'+c])}));
- const fila=({c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${rac(r)?`<br><span class="tag t">❄ ${rac(r)} ${rac(r)==1?'ración':'raciones'} en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 ración</button>`:''}</span></div>`
+ const plan=d=>comidas().map(c=>({c,r:recetas.find(x=>x.id==menu[d+'|'+c])}));
+ const fila=({c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${salsaDe(r)?`<br><small>+ ${esc(salsaDe(r).name)}</small>`:''}${rac(r)?`<br><span class="tag t">❄ ${rac(r)} ${rac(r)==1?'ración':'raciones'} en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 ración</button>`:''}</span></div>`
    :`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span class="mut">Sin plan</span></div>`;
  const manana=plan(man).filter(x=>x.r&&rac(x.r));
  const viejos=tuppers.filter(t=>edadDias(t.frozen_on)>DIAS_ANTIGUO);
@@ -356,7 +559,7 @@ function drawCocinar(){
   <button class="b" id="hecho">Ya está cocinado: crear tuppers</button></div>`
  :'<div class="card mut">Elige al menos una receta para ver la compra, el orden y crear los tuppers.</div>'));
  const fm=document.getElementById('frommenu');
- if(fm)fm.onclick=()=>{lote={};congelar={};new Set(Object.values(menu)).forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();msg='';draw()};
+ if(fm)fm.onclick=()=>{lote={};congelar={};idsDelMenu().forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();msg='';draw()};
  $m.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{const r=recetas.find(x=>x.id==c.dataset.pick);if(c.checked)lote[r.id]=r.servings||4;else{delete lote[r.id];delete congelar[r.id]}saveLote();msg='';draw()});
  $m.querySelectorAll('[data-rac]').forEach(i=>i.onchange=()=>{const n=parseInt(i.value,10);if(n>=1){lote[i.dataset.rac]=n;delete congelar[i.dataset.rac];saveLote()}draw()});
  $m.querySelectorAll('[data-cong]').forEach(i=>i.onchange=()=>{const n=parseInt(i.value,10);congelar[i.dataset.cong]=n>=0?n:0;saveLote()});
@@ -402,23 +605,26 @@ async function anadirACompra(lista){
 /* ---------- Recetas ---------- */
 function drawRecetas(){
  const nombres=new Set(recetas.map(r=>key(r.name)));
- const nuevas=EXTRA.filter(x=>!nombres.has(key(x[0])));
+ const nuevas=EXTRA.filter(x=>!nombres.has(key(x[0]))&&!(faltaCourse&&x[5]));
  const ed=editId?recetas.find(r=>r.id==editId):null;
  shell((recetas.length&&faltaRating?'<div class="card warn"><small>Para valorar recetas con 👍 y 👎, ejecuta 005_valoraciones.sql en Supabase.</small></div>':'')+
  (recetas.length?'':'<div class="card">No hay recetas todavía.<button class="b" id="seed">Cargar 8 recetas de ejemplo</button></div>')+
- (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} recetas nuevas de cuchara</b> listas para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
- recetas.map(r=>`<div class="card"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
+ (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} recetas nuevas</b> listas para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
+ (recetas.length&&!faltaCourse?`<div class="card"><div class="flex"><small>Mostrar</small><select id="frec" style="margin:0">${[['plato','Platos'],['salsa','Salsas'],['postre','Postres']].map(([v,t])=>`<option value="${v}" ${filtroRec==v?'selected':''}>${t} (${recetas.filter(r=>(r.course||'plato')==v).length})</option>`).join('')}</select></div></div>`:'')+
+ recetas.filter(r=>faltaCourse||(r.course||'plato')==filtroRec).map(r=>`<div class="card"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
   <details><summary>Ingredientes</summary><ul>${ingredientes(r).map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul></details>
   <div class="flex" style="justify-content:space-between">${faltaRating?'':`<span class="flex"><button class="del" style="color:inherit;font-size:22px;opacity:${r.rating>0?1:.35}" data-rate="${esc(r.id)}" data-v="1" aria-label="Me gusta">👍</button><button class="del" style="color:inherit;font-size:22px;opacity:${r.rating<0?1:.35}" data-rate="${esc(r.id)}" data-v="-1" aria-label="No me gusta">👎</button></span>`}<button class="del" style="color:var(--acc)" data-ed="${esc(r.id)}">Editar</button><button class="del" data-del="${esc(r.id)}">Eliminar</button></div></div>`).join('')+
  `<div class="card" id="form"><h3>${ed?'Editar receta':'Añadir receta'}</h3><input id="an" placeholder="Nombre" value="${esc(ed?ed.name:'')}">
  <textarea id="ai" rows="3" placeholder="Ingredientes separados por comas, con cantidad delante si quieres: 300 g lentejas, 1 cebolla, 2 dientes ajo">${esc(ed?ed.ingredients:'')}</textarea>
  ${faltaSQL?'':`<div class="flex"><input id="as" class="num" type="number" min="1" inputmode="numeric" value="${ed?ed.servings||4:4}"><small>raciones</small><input id="am" class="num" type="number" min="1" inputmode="numeric" value="${ed&&ed.minutes?ed.minutes:''}" placeholder="?"><small>minutos</small></div>`}
+ ${faltaCourse?'':`<select id="aco"><option value="plato">Plato</option><option value="salsa" ${ed&&ed.course=='salsa'?'selected':''}>Salsa</option><option value="postre" ${ed&&ed.course=='postre'?'selected':''}>Postre</option></select>`}
  <select id="ak"><option value="">Sin carne ni pescado</option><option value="carne" ${ed&&ed.kind=='carne'?'selected':''}>Lleva carne</option><option value="pescado" ${ed&&ed.kind=='pescado'?'selected':''}>Lleva pescado</option></select>
  <label><input type="checkbox" id="at" ${!ed||ed.freezable?'checked':''}> Apta para tupper/congelar</label><div class="err">${esc(msg)}</div>
  <button class="b" id="add">${ed?'Guardar cambios':'Guardar receta'}</button>${ed?'<button class="b sec" id="cancel">Cancelar</button>':''}</div>`);
- const toRow=([name,freezable,kind,minutes,ingredients])=>faltaSQL?{household_id:hh.id,name,freezable,kind,ingredients}:{household_id:hh.id,name,freezable,kind,minutes,ingredients,servings:4};
+ const toRow=([name,freezable,kind,minutes,ingredients,course])=>Object.assign(faltaSQL?{household_id:hh.id,name,freezable,kind,ingredients}:{household_id:hh.id,name,freezable,kind,minutes,ingredients,servings:4},faltaCourse?{}:{course:course||'plato'});
  const sd=document.getElementById('seed');
  if(sd)sd.onclick=async()=>{const {error}=await sb.from('recipes').insert(SEED.map(toRow));msg=error?error.message:'';await loadData();draw()};
+ const fr=document.getElementById('frec');if(fr)fr.onchange=()=>{filtroRec=fr.value;fr.blur();draw()};
  const ex=document.getElementById('extra');
  if(ex)ex.onclick=async()=>{const {error}=await sb.from('recipes').insert(nuevas.map(toRow));msg=error?error.message:'';await loadData();draw()};
  $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar esta receta? También se quitará del menú.'))return;await sb.from('recipes').delete().eq('id',b.dataset.del);await loadData();draw()});
@@ -428,6 +634,7 @@ function drawRecetas(){
  document.getElementById('add').onclick=async()=>{
   const name=document.getElementById('an').value.trim();if(!name){msg='Escribe el nombre de la receta.';return draw()}
   const row={name,ingredients:document.getElementById('ai').value.trim(),kind:document.getElementById('ak').value||null,freezable:document.getElementById('at').checked};
+  if(!faltaCourse)row.course=document.getElementById('aco').value;
   if(!faltaSQL){row.servings=parseInt(document.getElementById('as').value,10)||4;row.minutes=parseInt(document.getElementById('am').value,10)||null}
   const {error}=ed?await sb.from('recipes').update(row).eq('id',ed.id):await sb.from('recipes').insert(Object.assign({household_id:hh.id},row));
   msg=error?error.message:'';if(!error)editId=null;await loadData();draw()};
