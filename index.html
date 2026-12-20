@@ -56,11 +56,32 @@ button:disabled{opacity:.5}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .chip.has{background:#dcfce7;color:#15803d;border-color:#86efac}
 .step button{width:40px;padding:4px;margin:0}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+#tabbar[hidden]{display:none}
+#tabbar button{flex:1;border:0;background:none;padding:8px 2px 7px;font:inherit;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabbar button span{font-size:22px;line-height:1.1}
+#tabbar button.on{color:var(--acc);font-weight:700}
+#tabbar button.on span{transform:scale(1.12)}
+.hint{margin:2px 2px 12px;color:var(--mut);font-size:14px}
+.card.hero{border:2px solid var(--acc);font-size:17px}
+.card.hero h3{font-size:19px;color:var(--acc)}
+.card.hoy{border:2px solid var(--acc);background:#fff7ed}
+details.card>summary{font-size:16px;padding:4px 0;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"▸ ";color:var(--acc)}
+details.card[open]>summary::before{content:"▾ "}
+details.card[open]>summary{margin-bottom:6px}
+.bigbtn{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink)}
+.bigbtn .ic{font-size:30px}
+.bigbtn b{display:block;font-size:17px}
+.bigbtn small{display:block}
+.flex select{width:auto}
 </style>
 </head>
 <body>
-<header><button id="burger" aria-label="Abrir menú" hidden>☰</button><span class="ttl">🍲 Menú familiar</span><button id="perfilbtn" hidden>Perfil</button></header>
-<div id="veil"></div><div id="drawer" aria-label="Menú"></div>
+<header><button id="burger" aria-label="Abrir menú" hidden>☰</button><span class="ttl">🍲 Menú familiar</span><button id="perfilbtn" hidden>👤 Perfil</button></header>
+<nav id="tabbar" hidden></nav><div id="veil"></div><div id="drawer" aria-label="Menú"></div>
 <main id="m">Cargando…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -381,10 +402,22 @@ function startRealtime(){
 function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}liveOn=false}
 
 function tags(r){return (r.course=='salsa'?'<span class="tag">salsa</span>':r.course=='postre'?'<span class="tag">postre</span>':'')+(salsaDe(r)?`<span class="tag">+ ${esc(salsaDe(r).name)}</span>`:'')+(r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
-const TABS=[['hoy','Hoy'],['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa']];
-function setChrome(show){document.getElementById('burger').hidden=!show;document.getElementById('perfilbtn').hidden=!show;if(!show)cerrar()}
+const TABS=[['hoy','🏠','Hoy'],['menu','📅','Menú'],['compra','🛒','Compra'],['cocinar','🍳','Cocinar'],['mas','⋯','Más']];
+const TITULOS={hoy:'🏠 Hoy',menu:'📅 Menú semanal',compra:'🛒 Compra',cocinar:'🍳 Cocinar',mas:'⋯ Más',recetas:'📖 Recetas',tuppers:'❄ Congelador',despensa:'🧺 Despensa',perfil:'👤 Perfil y hogar'};
+const AYUDA={hoy:'Lo que toca comer hoy y mañana.',menu:'Pulsa «Proponer menú», cambia lo que no te guste y luego ve a Compra.',compra:'Marca cada producto según lo metas en el carro.',cocinar:'Elige qué cocinar en tu día de batch cooking: te da la compra, el orden y crea los tuppers.',recetas:'Vuestro recetario. Toca «Ingredientes» para ver qué lleva cada una.',tuppers:'Raciones congeladas. Pulsa «Sacar 1 ración» cuando te comas una.',despensa:'Lo que ya tenéis en casa: no se añade a la lista de la compra.'};
+const SUBDE_MAS=['recetas','tuppers','despensa','perfil','mas'];
+let busq='';
+function nrm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function aplicarBusq(){const i=document.getElementById('bq');if(!i)return;i.value=busq;const q=nrm(busq.trim());$m.querySelectorAll('[data-n]').forEach(e=>{e.style.display=!q||e.dataset.n.includes(q)?'':'none'})}
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='bq'){busq=e.target.value;aplicarBusq()}});
+function drawMas(){
+ const b=(v,ic,t,d)=>`<button class="bigbtn" data-go="${v}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
+ shell(b('recetas','📖','Recetas','Ver, buscar, valorar y añadir recetas')+b('tuppers','❄','Congelador','Tuppers y raciones que tenéis')+b('despensa','🧺','Despensa','Lo que ya hay en casa')+b('perfil','👤','Perfil y hogar','Invitar a alguien, instalar la app, salir'));
+ $m.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>ir(x.dataset.go));
+}
+function setChrome(show){document.getElementById('burger').hidden=true;document.getElementById('tabbar').hidden=!show;document.getElementById('perfilbtn').hidden=!show;if(!show)cerrar()}
 function cerrar(){document.body.classList.remove('open')}
-function ir(v){vista=v;msg='';editId=null;cerrar();draw();window.scrollTo(0,0)}
+function ir(v){vista=v;busq='';msg='';editId=null;cerrar();draw();window.scrollTo(0,0)}
 document.getElementById('burger').onclick=()=>document.body.classList.toggle('open');
 document.getElementById('veil').onclick=cerrar;
 document.getElementById('perfilbtn').onclick=()=>ir('perfil');
@@ -392,10 +425,12 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrar()});
 function shell(inner){
  setChrome(true);
  const d=document.getElementById('drawer');
- d.innerHTML='<div class="dh">🍲 Menú familiar</div>'+TABS.map(([v,t])=>`<button data-v="${v}" class="${vista==v?'on':''}">${t}</button>`).join('');
- d.querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
+ const act=SUBDE_MAS.includes(vista)?'mas':vista,tb=document.getElementById('tabbar');
+ tb.innerHTML=TABS.map(([v,ic,t])=>`<button data-v="${v}" class="${act==v?'on':''}"><span>${ic}</span>${t}</button>`).join('');
+ tb.querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
+ document.querySelector('header .ttl').textContent=TITULOS[vista]||'🍲 Menú familiar';
  document.getElementById('perfilbtn').classList.toggle('on',vista=='perfil');
- $m.innerHTML=(faltaSQL?'<div class="card warn"><b>Falta un paso en Supabase.</b> Ejecuta el archivo 004_mejoras.sql en el SQL Editor para activar cantidades, despensa y tiempo real.</div>':'')+inner;
+ $m.innerHTML=(AYUDA[vista]?`<p class="hint">${AYUDA[vista]}</p>`:'')+(faltaSQL?'<div class="card warn"><b>Falta un paso en Supabase.</b> Ejecuta el archivo 004_mejoras.sql en el SQL Editor para activar cantidades, despensa y tiempo real.</div>':'')+inner;aplicarBusq();
 }
 async function init(){
  if(!window.supabase){$m.textContent='No se pudo cargar la librería de Supabase. Revisa la conexión.';return}
@@ -457,7 +492,7 @@ async function drawJoin(){
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- const v={hoy:drawHoy,menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil}[vista];
+ const v={hoy:drawHoy,menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil,mas:drawMas}[vista];
  (v||drawHoy)();
 }
 
@@ -466,8 +501,8 @@ function drawMenu(){
  const opts=(sel,c)=>'<option value="">—</option>'+recetas.filter(r=>c=='postre'?r.course=='postre':esPlato(r)).map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
  shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+
  (faltaCourse?'<div class="card warn"><small>Para tener salsa y postre del día, ejecuta 006_platos_salsas_postres.sql en Supabase (SQL Editor).</small></div>':'')+
- `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍. Si hay postres, añade uno para cada día.</small><div class="err ok">${esc(msg)}</div></div>`+
- DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+comidas().map(c=>{
+ `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<details><summary>¿Cómo elige las recetas?</summary><small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍. Si hay postres, añade uno para cada día.</small></details><div class="err ok">${esc(msg)}</div></div>`+
+ DIAS.map((d,i)=>`<div class="card${i==(new Date().getDay()+6)%7?' hoy':''}"><h3>${d}${i==(new Date().getDay()+6)%7?' <span class="tag c">hoy</span>':''}</h3>`+comidas().map(c=>{
   const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id),sa=c!='postre'&&salsaDe(r);
   return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id,c)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`+(sa?`<div style="margin:-2px 0 8px 0"><small>+ ${esc(sa.name)}</small></div>`:'')}).join('')+'</div>').join(''));
  $m.querySelectorAll('select').forEach(s=>s.onchange=async()=>{
@@ -524,12 +559,13 @@ function drawHoy(){
    :`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span class="mut">Sin plan</span></div>`;
  const manana=plan(man).filter(x=>x.r&&rac(x.r));
  const viejos=tuppers.filter(t=>edadDias(t.frozen_on)>DIAS_ANTIGUO);
- shell(`<div class="card"><h3>Hoy, ${DIAS[hoy].toLowerCase()}</h3>${plan(hoy).map(fila).join('')}${Object.keys(menu).length?'':'<div style="margin-top:8px"><small>Aún no hay menú esta semana.</small><button class="b" id="prop">Proponer menú de la semana</button></div>'}</div>`+
+ shell(`<div class="card hero"><h3>Hoy, ${DIAS[hoy].toLowerCase()}</h3>${plan(hoy).map(fila).join('')}${Object.keys(menu).length?'':'<div style="margin-top:8px"><small>Aún no hay menú esta semana.</small><button class="b" id="prop">Proponer menú de la semana</button></div>'}</div>`+
  (manana.length?`<div class="card warn"><h3>Para mañana</h3><small>Saca de congelar esta noche:</small><ul>${manana.map(x=>`<li>${esc(x.r.name)} <small>(${x.c})</small></li>`).join('')}</ul></div>`:'')+
  `<div class="card"><h3>Mañana, ${DIAS[man].toLowerCase()}</h3>${plan(man).map(fila).join('')}</div>`+
  (viejos.length?`<div class="card"><h3>Tuppers para consumir pronto</h3><small>Llevan más de ${DIAS_ANTIGUO} días congelados (criterio orientativo mío, no una norma sanitaria).</small><ul>${viejos.map(t=>`<li>${esc(t.name)} · ${t.portions} rac. · hace ${edadDias(t.frozen_on)} días</li>`).join('')}</ul></div>`:'')+
- `<div class="card"><small>Congelador: ${tuppers.reduce((a,t)=>a+t.portions,0)} raciones. ${msg?esc(msg):''}</small></div>`);
+ `<div class="card"><div class="flex"><button class="b sec" data-go="compra">🛒 Ver la compra</button><button class="b sec" data-go="menu">📅 Ver el menú</button></div></div><div class="card"><small>Congelador: ${tuppers.reduce((a,t)=>a+t.portions,0)} raciones. ${msg?esc(msg):''}</small></div>`);
  const pr=document.getElementById('prop');if(pr)pr.onclick=()=>proponerMenu(false);
+ $m.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>ir(x.dataset.go));
  $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{
   const t=tuppers.filter(x=>x.recipe_id==b.dataset.sacar&&x.portions>0).sort((a,b2)=>a.frozen_on<b2.frozen_on?-1:1)[0];if(!t)return;
   if(t.portions<=1)await sb.from('tuppers').delete().eq('id',t.id);else await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id);
@@ -546,7 +582,8 @@ function drawCocinar(){
  const congDef=r=>congelar[r.id]!=null?congelar[r.id]:(r.freezable?lote[r.id]:0);
  shell(`<div class="card"><h3>1. ¿Qué vais a cocinar?</h3><small>Marca las recetas y cuántas raciones quieres de cada una. Las cantidades se ajustan solas.</small>
   ${Object.keys(menu).length?'<button class="b sec" id="frommenu">Usar las recetas del menú</button>':''}
-  ${recetas.map(r=>`<div class="item" style="grid-template-columns:26px minmax(0,1fr) auto"><input type="checkbox" data-pick="${esc(r.id)}" ${lote[r.id]?'checked':''}>
+  <input id="bq" type="search" placeholder="🔎 Buscar receta…">
+  ${recetas.map(r=>`<div class="item" data-n="${esc(nrm(r.name))}" style="grid-template-columns:26px minmax(0,1fr) auto"><input type="checkbox" data-pick="${esc(r.id)}" ${lote[r.id]?'checked':''}>
    <span>${esc(r.name)} <small>${r.minutes?r.minutes+' min':''}</small></span>
    ${lote[r.id]?`<span class="flex"><input class="num" type="number" min="1" inputmode="numeric" data-rac="${esc(r.id)}" value="${lote[r.id]}"><small>rac.</small></span>`:'<span></span>'}</div>`).join('')}
   </div>`+
@@ -610,17 +647,18 @@ function drawRecetas(){
  shell((recetas.length&&faltaRating?'<div class="card warn"><small>Para valorar recetas con 👍 y 👎, ejecuta 005_valoraciones.sql en Supabase.</small></div>':'')+
  (recetas.length?'':'<div class="card">No hay recetas todavía.<button class="b" id="seed">Cargar 8 recetas de ejemplo</button></div>')+
  (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} recetas nuevas</b> listas para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
+ (recetas.length?'<input id="bq" type="search" placeholder="🔎 Buscar receta…" style="margin-bottom:10px">':'')+
  (recetas.length&&!faltaCourse?`<div class="card"><div class="flex"><small>Mostrar</small><select id="frec" style="margin:0">${[['plato','Platos'],['salsa','Salsas'],['postre','Postres']].map(([v,t])=>`<option value="${v}" ${filtroRec==v?'selected':''}>${t} (${recetas.filter(r=>(r.course||'plato')==v).length})</option>`).join('')}</select></div></div>`:'')+
- recetas.filter(r=>faltaCourse||(r.course||'plato')==filtroRec).map(r=>`<div class="card"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
+ recetas.filter(r=>faltaCourse||(r.course||'plato')==filtroRec).map(r=>`<div class="card" data-n="${esc(nrm(r.name))}"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
   <details><summary>Ingredientes</summary><ul>${ingredientes(r).map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul></details>
   <div class="flex" style="justify-content:space-between">${faltaRating?'':`<span class="flex"><button class="del" style="color:inherit;font-size:22px;opacity:${r.rating>0?1:.35}" data-rate="${esc(r.id)}" data-v="1" aria-label="Me gusta">👍</button><button class="del" style="color:inherit;font-size:22px;opacity:${r.rating<0?1:.35}" data-rate="${esc(r.id)}" data-v="-1" aria-label="No me gusta">👎</button></span>`}<button class="del" style="color:var(--acc)" data-ed="${esc(r.id)}">Editar</button><button class="del" data-del="${esc(r.id)}">Eliminar</button></div></div>`).join('')+
- `<div class="card" id="form"><h3>${ed?'Editar receta':'Añadir receta'}</h3><input id="an" placeholder="Nombre" value="${esc(ed?ed.name:'')}">
+ `<details class="card" id="form" ${ed||msg?'open':''}><summary><b>➕ ${ed?'Editar receta':'Añadir receta nueva'}</b></summary><input id="an" placeholder="Nombre" value="${esc(ed?ed.name:'')}">
  <textarea id="ai" rows="3" placeholder="Ingredientes separados por comas, con cantidad delante si quieres: 300 g lentejas, 1 cebolla, 2 dientes ajo">${esc(ed?ed.ingredients:'')}</textarea>
  ${faltaSQL?'':`<div class="flex"><input id="as" class="num" type="number" min="1" inputmode="numeric" value="${ed?ed.servings||4:4}"><small>raciones</small><input id="am" class="num" type="number" min="1" inputmode="numeric" value="${ed&&ed.minutes?ed.minutes:''}" placeholder="?"><small>minutos</small></div>`}
  ${faltaCourse?'':`<select id="aco"><option value="plato">Plato</option><option value="salsa" ${ed&&ed.course=='salsa'?'selected':''}>Salsa</option><option value="postre" ${ed&&ed.course=='postre'?'selected':''}>Postre</option></select>`}
  <select id="ak"><option value="">Sin carne ni pescado</option><option value="carne" ${ed&&ed.kind=='carne'?'selected':''}>Lleva carne</option><option value="pescado" ${ed&&ed.kind=='pescado'?'selected':''}>Lleva pescado</option></select>
  <label><input type="checkbox" id="at" ${!ed||ed.freezable?'checked':''}> Apta para tupper/congelar</label><div class="err">${esc(msg)}</div>
- <button class="b" id="add">${ed?'Guardar cambios':'Guardar receta'}</button>${ed?'<button class="b sec" id="cancel">Cancelar</button>':''}</div>`);
+ <button class="b" id="add">${ed?'Guardar cambios':'Guardar receta'}</button>${ed?'<button class="b sec" id="cancel">Cancelar</button>':''}</details>`);
  const toRow=([name,freezable,kind,minutes,ingredients,course])=>Object.assign(faltaSQL?{household_id:hh.id,name,freezable,kind,ingredients}:{household_id:hh.id,name,freezable,kind,minutes,ingredients,servings:4},faltaCourse?{}:{course:course||'plato'});
  const sd=document.getElementById('seed');
  if(sd)sd.onclick=async()=>{const {error}=await sb.from('recipes').insert(SEED.map(toRow));msg=error?error.message:'';await loadData();draw()};
@@ -643,11 +681,11 @@ function drawRecetas(){
 /* ---------- Compra ---------- */
 function drawCompra(){
  const grp=s=>compra.filter(i=>i.store==s);
- shell(`<div class="card"><button class="b" id="gen">Generar desde el menú</button><small>Añade los ingredientes de las recetas del menú (una vez cada receta) que no estén ya en la lista ni en la despensa.</small><div class="err ok">${esc(msg)}</div></div>`+
- (compra.length?'':'<div class="card">La lista está vacía.</div>')+
+ shell(`<div class="card"><div class="flex"><input id="nn" placeholder="➕ Producto, p. ej. 2 kg patatas" style="flex:1;min-width:0"><select id="ns">${STORES.map(t=>`<option>${t}</option>`).join('')}</select></div><button class="b" id="na">Añadir a la lista</button></div>
+ <div class="card"><button class="b sec" id="gen">📅 Rellenar desde el menú</button><details><summary>¿Qué hace esto?</summary><small>Añade los ingredientes de las recetas del menú (una vez cada receta) que no estén ya en la lista ni en la despensa.</small></details><div class="err ok">${esc(msg)}</div></div>`+
+ (compra.length?'':'<div class="card mut">La lista está vacía. Añade productos arriba o rellénala desde el menú.</div>')+
  STORES.map(s=>grp(s).length?`<div class="card"><h3>${s} <small>(${grp(s).filter(i=>!i.checked).length} pendientes)</small></h3>`+grp(s).map(i=>`<div class="item"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''}><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)} <span class="q">${esc(qtyText(i.amount,i.unit))}</span></span><select data-st="${esc(i.id)}" aria-label="Tienda">${STORES.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
  codigoCard()+
- `<div class="card"><h3>Añadir producto</h3><input id="nn" placeholder="Producto, p. ej. 2 kg patatas"><select id="ns">${STORES.map(t=>`<option>${t}</option>`).join('')}</select><button class="b" id="na">Añadir</button></div>`+
  (compra.some(i=>i.checked)?`<div class="card"><small>Productos marcados:</small>${faltaSQL?'':'<button class="b" id="todesp">Guardar marcados en la despensa</button>'}<button class="b sec" id="clean">Quitar los marcados</button></div>`:''));
  const reload=async()=>{await loadData();draw()};
  bindCodigo(reload);
@@ -701,7 +739,7 @@ async function lanzarBusqueda(){
 }
 function codigoCard(){
  const r=off.res;
- return `<div class="card"><h3>Añadir por código de barras</h3><small>Escribe los números que hay bajo las barras, o escanea con la cámara.</small>
+ return `<details class="card" ${r||off.loading||off.err||off.code?'open':''}><summary><b>📷 Añadir por código de barras</b></summary><small>Escribe los números que hay bajo las barras, o escanea con la cámara.</small>
  <div class="flex"><input id="oc" inputmode="numeric" placeholder="Código, p. ej. 8480000171511" value="${esc(off.code)}"><button class="b" id="ob" style="width:auto;padding:8px 14px">Buscar</button></div>
  <button class="b sec" id="oscan">📷 Escanear con la cámara (experimental)</button>
  ${off.loading?'<small>Buscando…</small>':''}${off.err?`<div class="err">${esc(off.err)}</div>`:''}
@@ -709,7 +747,7 @@ function codigoCard(){
   <small class="mut">Datos orientativos: comprueba siempre la etiqueta. Datos: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>.</small>
   <input id="on" value="${esc(off.nombre)}" placeholder="Nombre"><input id="oq" value="${esc(off.q)}" placeholder="Cantidad (opcional), p. ej. 2 kg">
   <select id="os">${STORES.map(t=>`<option>${t}</option>`).join('')}</select>
-  <button class="b" id="odesp">Añadir a la despensa</button><button class="b sec" id="ocompra">Añadir a la compra</button></div>`:''}</div>`;
+  <button class="b" id="odesp">Añadir a la despensa</button><button class="b sec" id="ocompra">Añadir a la compra</button></div>`:''}</details>`;
 }
 function bindCodigo(reload){
  const oc=document.getElementById('oc');oc.oninput=()=>{off.code=oc.value};
@@ -770,10 +808,10 @@ function drawDespensa(){
  const tiene=n=>despensa.some(d=>key(d.name)==key(n));
  shell(`<div class="card"><h3>Despensa</h3><small>Lo que tengáis aquí no se añade a la compra al generarla. Al cocinar desde la pestaña Cocinar se descuenta lo que tenga cantidad.</small></div>`+
  codigoCard()+
- `<div class="card"><h3>Añadir varios de golpe</h3><small>Una línea por producto, con la cantidad delante si quieres. Puedes dictarlo con el micrófono del teclado del móvil.</small>
+ `<details class="card" ${listaTxt||listaPrev?'open':''}><summary><b>➕ Añadir varios de golpe</b></summary><small>Una línea por producto, con la cantidad delante si quieres. Puedes dictarlo con el micrófono del teclado del móvil.</small>
   <textarea id="dl" rows="5" placeholder="1 kg arroz&#10;500 g lentejas&#10;3 latas atún">${esc(listaTxt)}</textarea>
   ${listaPrev?`<small>Revisa lo que he entendido:</small><ul>${listaPrev.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul><button class="b" id="dsave">Guardar los ${listaPrev.length}</button><button class="b sec" id="dedit">Corregir texto</button>`:'<button class="b sec" id="dr">Revisar lista</button>'}
-  <div class="err">${esc(msg)}</div></div>`+
+  <div class="err">${esc(msg)}</div></details>`+
  `<div class="card"><h3>Habituales</h3><small>Toca los que tengáis y pulsa Añadir. Los que ya están en la despensa salen en verde.</small>
   ${HABITUALES.map(([g,xs])=>`<div style="margin-top:8px"><small>${g}</small><br>${xs.map(x=>tiene(x)?`<span class="chip has">✓ ${esc(x)}</span>`:`<button class="chip ${habSel.has(x)?'on':''}" data-hab="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}
   <button class="b" id="hadd" ${habSel.size?'':'disabled'}>Añadir ${habSel.size} seleccionados</button></div>`+
@@ -804,11 +842,11 @@ function drawTuppers(){
  tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>${edadDias(t.frozen_on)>60?' <span class="tag c">consumir pronto</span>':''}
   <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
   <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
- `<div class="card"><h3>Alta rápida de tuppers</h3><small>Pon las raciones de cada plato que tengáis y guarda todo de una vez.</small>
+ `<details class="card" ${Object.values(alta).some(n=>n>0)||msg||altaOtro?'open':''}><summary><b>➕ Apuntar tuppers a mano</b></summary><small>Pon las raciones de cada plato que tengáis y guarda todo de una vez.</small>
   ${recetas.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}</span><span class="flex step"><button class="b sec" data-mn="${esc(r.id)}" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta[r.id]||0}</b><button class="b sec" data-pl="${esc(r.id)}" aria-label="Más">+</button></span></div>`).join('')}
   <div class="item" style="grid-template-columns:minmax(0,1fr) auto"><input id="tn" placeholder="Otro plato (nombre)" value="${esc(altaOtro)}" style="margin:0"><span class="flex step"><button class="b sec" data-mn="_otro" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta._otro||0}</b><button class="b sec" data-pl="_otro" aria-label="Más">+</button></span></div>
   <input id="tf" type="date" value="${esc(altaFecha||hoy)}"><small>Fecha en que se congeló</small>
-  <div class="err">${esc(msg)}</div><button class="b" id="tadd" ${Object.values(alta).some(n=>n>0)?'':'disabled'}>Guardar ${Object.values(alta).reduce((a,n)=>a+n,0)} raciones</button></div>`);
+  <div class="err">${esc(msg)}</div><button class="b" id="tadd" ${Object.values(alta).some(n=>n>0)?'':'disabled'}>Guardar ${Object.values(alta).reduce((a,n)=>a+n,0)} raciones</button></details>`);
  const reload=async()=>{await loadData();draw()};
  $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.sacar);if(!t)return;
   if(t.portions<=1){await sb.from('tuppers').delete().eq('id',t.id)}else{await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id)}reload()});
