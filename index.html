@@ -2,34 +2,52 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Menú familiar">
 <title>Menú familiar</title>
 <style>
 :root{--bg:#faf7f2;--card:#fff;--ink:#2b2a28;--mut:#7a746b;--acc:#c2410c;--line:#e7e1d8}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:14px 16px;background:var(--acc);color:#fff;font-weight:700;font-size:18px}
-nav{display:flex;border-bottom:1px solid var(--line);background:var(--card)}
-nav button{flex:1;padding:12px 4px;border:0;background:none;font-size:15px;color:var(--mut)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));background:var(--acc);color:#fff;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+#live{font-size:12px;font-weight:400;opacity:.9}
+nav{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;padding:12px 12px;border:0;background:none;font-size:15px;color:var(--mut);white-space:nowrap}
 nav button.on{color:var(--acc);border-bottom:3px solid var(--acc);font-weight:700}
-main{padding:12px;max-width:760px;margin:auto}
+main{padding:12px;max-width:760px;margin:auto;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.warn{background:#fff7ed;border-color:#fdba74}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eee;margin:2px 4px 0 0}
-.tag.t{background:#dbeafe}.tag.p{background:#fee2e2}.tag.c{background:#fef3c7}
+.tag.t{background:#dbeafe}.tag.p{background:#fee2e2}.tag.c{background:#fef3c7}.tag.g{background:#dcfce7}
 h3{margin:0 0 4px;font-size:16px}
 small,.mut{color:var(--mut)}
-select,input,textarea,button.b{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;margin:4px 0}
+select,input,textarea,button.b{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;margin:4px 0;background:#fff;color:var(--ink)}
 button.b{background:var(--acc);color:#fff;border:0;font-weight:700}
 button.b.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
-button.del{border:0;background:none;color:#b91c1c;font-size:13px;padding:4px 0}
-.row{display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
+button.del{border:0;background:none;color:#b91c1c;font-size:14px;padding:4px 2px}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.item{display:grid;grid-template-columns:26px minmax(0,1fr) auto 28px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #f3efe8}
+.item:last-child{border-bottom:0}
+.item select{width:auto;min-width:104px;margin:0;padding:6px 4px;font-size:15px}
+.q{color:var(--mut);font-size:14px;white-space:nowrap}
 .err{color:#b91c1c;font-size:14px;min-height:18px}
-.code{font-size:22px;letter-spacing:2px;font-weight:700}
+.ok{color:#15803d}
+.code{font-size:22px;letter-spacing:2px;font-weight:700;word-break:break-all}
 details summary{cursor:pointer;color:var(--acc);font-size:14px}
+.flex{display:flex;gap:6px;align-items:center}
+.flex>*{margin:0}
+input[type=checkbox]{width:auto;margin:0;transform:scale(1.2)}
+input.num{width:70px;text-align:center}
+ol,ul{margin:6px 0;padding-left:22px}
 </style>
 </head>
 <body>
-<header>🍲 Menú familiar</header>
+<header><span>🍲 Menú familiar</span><span id="live"></span></header>
 <main id="m">Cargando…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -38,52 +56,166 @@ details summary{cursor:pointer;color:var(--acc);font-size:14px}
 const SUPABASE_URL='https://uajriycrtoopwkrmsmen.supabase.co';
 const SUPABASE_KEY='sb_publishable_hERjWqBq0wIyQ_XSYO0i5A_j2oFIhQk';
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const STORES=['Mercadona','Lidl','Otro'];
+// [nombre, apta congelar, carne/pescado, minutos, ingredientes para 4 raciones]
 const SEED=[
-['Lentejas estofadas',true,null,'lentejas, cebolla, zanahoria, pimiento, ajo, pimentón, laurel, aceite'],
-['Potaje de garbanzos con espinacas',true,null,'garbanzos, espinacas, cebolla, ajo, pimentón, comino, huevo duro'],
-['Alubias blancas con verduras',true,null,'alubias blancas, puerro, zanahoria, patata, pimiento, ajo, laurel'],
-['Cocido madrileño (versión suave)',true,'carne','garbanzos, pollo, ternera para caldo, chorizo, patata, zanahoria, repollo, fideos'],
-['Guiso de patatas con bacalao',true,'pescado','patatas, bacalao desalado, cebolla, pimiento, ajo, pimentón, laurel'],
-['Crema de calabaza',true,null,'calabaza, puerro, patata, zanahoria, caldo de verduras, aceite'],
-['Pollo al ajillo con arroz',false,'carne','muslos de pollo, ajo, vino blanco, arroz, perejil'],
-['Macarrones con tomate y huevo',true,null,'macarrones, tomate triturado, cebolla, huevos']];
+['Lentejas estofadas',true,null,60,'300 g lentejas, 1 cebolla, 1 zanahoria, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel, 2 cucharadas aceite'],
+['Potaje de garbanzos con espinacas',true,null,40,'2 botes garbanzos cocidos, 300 g espinacas, 1 cebolla, 2 dientes ajo, 1 cucharadita pimentón, 1 cucharadita comino, 2 huevos'],
+['Alubias blancas con verduras',true,null,90,'400 g alubias blancas, 1 puerro, 1 zanahoria, 2 patatas, 1 pimiento verde, 2 dientes ajo, 1 hoja laurel'],
+['Cocido madrileño (versión suave)',true,'carne',150,'400 g garbanzos, 2 muslos pollo, 300 g ternera para caldo, 1 chorizo, 3 patatas, 2 zanahorias, 0.5 repollo, 100 g fideos'],
+['Guiso de patatas con bacalao',true,'pescado',45,'4 patatas, 400 g bacalao desalado, 1 cebolla, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Crema de calabaza',true,null,40,'1 kg calabaza, 1 puerro, 1 patata, 1 zanahoria, 750 ml caldo de verduras, 2 cucharadas aceite'],
+['Pollo al ajillo con arroz',false,'carne',45,'8 muslos pollo, 6 dientes ajo, 150 ml vino blanco, 320 g arroz, 1 manojo perejil'],
+['Macarrones con tomate y huevo',true,null,30,'400 g macarrones, 800 g tomate triturado, 1 cebolla, 4 huevos']];
+const EXTRA=[
+['Lentejas con verduras y arroz',true,null,50,'300 g lentejas, 1 cebolla, 1 zanahoria, 1 pimiento verde, 2 dientes ajo, 80 g arroz, 1 cucharadita pimentón, 1 hoja laurel'],
+['Pisto manchego',true,null,60,'2 calabacines, 1 berenjena, 1 pimiento rojo, 1 pimiento verde, 2 cebollas, 800 g tomate triturado, 3 cucharadas aceite'],
+['Crema de calabacín',true,null,30,'3 calabacines, 1 puerro, 1 patata, 750 ml caldo de verduras, 2 quesitos'],
+['Alubias rojas con calabaza',true,null,90,'400 g alubias rojas, 300 g calabaza, 1 cebolla, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel'],
+['Menestra de verduras',true,null,40,'300 g judías verdes, 200 g guisantes, 200 g alcachofas, 2 zanahorias, 1 cebolla, 2 dientes ajo'],
+['Garbanzos con calabaza y boniato',true,null,45,'2 botes garbanzos cocidos, 300 g calabaza, 1 boniato, 1 cebolla, 2 dientes ajo, 400 g tomate triturado, 1 cucharadita comino'],
+['Judías verdes con patata',false,null,30,'500 g judías verdes, 3 patatas, 3 dientes ajo, 1 cucharadita pimentón, 2 cucharadas aceite'],
+['Albóndigas en salsa',true,'carne',50,'500 g carne picada, 1 huevo, 50 g pan rallado, 1 cebolla, 2 dientes ajo, 100 ml vino blanco, 300 ml caldo de verduras'],
+['Pollo guisado con verduras',true,'carne',50,'8 muslos pollo, 1 cebolla, 1 pimiento rojo, 2 zanahorias, 2 dientes ajo, 400 g tomate triturado, 100 ml vino blanco'],
+['Patatas a la riojana',false,'carne',45,'1 kg patatas, 1 chorizo, 1 cebolla, 1 pimiento verde, 2 dientes ajo, 1 cucharadita pimentón, 1 hoja laurel']];
+const BASICOS=['sal','aceite','pimentón','laurel','comino','vinagre'];
+
 const $m=document.getElementById('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb,session=null,hh=null,recetas=[],compra=[],tuppers=[],menu={},vista='menu',f={pescado:true,carne:true},msg='';
+let sb,session=null,hh=null,miembros=0,recetas=[],compra=[],tuppers=[],despensa=[],menu={},vista='menu',f={pescado:true,carne:true},msg='',editId=null,faltaSQL=false;
+let lote=JSON.parse(localStorage.getItem('lote')||'{}');       // {recipeId: raciones}
+let congelar=JSON.parse(localStorage.getItem('congelar')||'{}'); // {recipeId: raciones a congelar}
+const saveLote=()=>{localStorage.setItem('lote',JSON.stringify(lote));localStorage.setItem('congelar',JSON.stringify(congelar))};
 
-function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'')}
+// Código de invitación que llega en el enlace (?codigo=...): se recuerda hasta usarlo
+const urlCode=new URLSearchParams(location.search).get('codigo');
+if(urlCode)localStorage.setItem('codigo',urlCode);
+
+/* ---------- Cantidades e ingredientes ---------- */
+const UNITS={g:'g',gr:'g',grs:'g',gramo:'g',gramos:'g',kg:'kg',kilo:'kg',kilos:'kg',ml:'ml',l:'l',litro:'l',litros:'l',
+ ud:'ud',uds:'ud',unidad:'ud',unidades:'ud',cucharada:'cucharada',cucharadas:'cucharada',cucharadita:'cucharadita',cucharaditas:'cucharadita',
+ diente:'diente',dientes:'diente',lata:'lata',latas:'lata',bote:'bote',botes:'bote',paquete:'paquete',paquetes:'paquete',hoja:'hoja',hojas:'hoja',
+ manojo:'manojo',manojos:'manojo','puñado':'puñado','puñados':'puñado',sobre:'sobre',sobres:'sobre',vaso:'vaso',vasos:'vaso',pizca:'pizca',pizcas:'pizca',
+ bolsa:'bolsa',bolsas:'bolsa',tarro:'tarro',tarros:'tarro',brick:'brick',bricks:'brick',docena:'docena',docenas:'docena'};
+const NOPLURAL=new Set(['g','kg','ml','l','ud']);
+function parseIng(txt){
+ const s=String(txt).trim();let amount=null,unit=null,name=s;
+ const m=s.match(/^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(.*)$/);
+ if(m){
+  amount=m[1].includes('/')?(+m[1].split('/')[0])/(+m[1].split('/')[1]):parseFloat(m[1].replace(',','.'));
+  let rest=m[2];const w=rest.match(/^([a-zñ]+)\.?(?:\s+|$)(.*)$/i);
+  if(w&&UNITS[w[1].toLowerCase()]){unit=UNITS[w[1].toLowerCase()];rest=w[2]}
+  rest=rest.replace(/^de\s+/i,'').trim();
+  if(rest)name=rest;else{amount=null;unit=null}
+ }
+ return Object.assign({name},toBase(amount,unit));
+}
+function toBase(amount,unit){
+ if(amount==null||isNaN(amount))return {amount:null,unit:unit||null};
+ if(unit=='kg')return {amount:amount*1000,unit:'g'};
+ if(unit=='l')return {amount:amount*1000,unit:'ml'};
+ return {amount,unit:unit||null};
+}
+const fmtN=n=>String(Math.round(n*100)/100).replace('.',',');
+function qtyText(amount,unit){
+ if(amount==null)return unit||'';
+ let n=+amount,u=unit;
+ if(u=='g'&&n>=1000){n/=1000;u='kg'}
+ if(u=='ml'&&n>=1000){n/=1000;u='l'}
+ if(!u)return fmtN(n);
+ return fmtN(n)+' '+(n!=1&&!NOPLURAL.has(u)?(/[aeiou]$/.test(u)?u+'s':u+'es'):u);
+}
+function addQ(x,y){
+ const xe=x.amount==null&&!x.unit,ye=y.amount==null&&!y.unit;
+ if(xe)return {amount:y.amount,unit:y.unit};if(ye)return {amount:x.amount,unit:x.unit};
+ if(x.amount!=null&&y.amount!=null&&(x.unit||null)==(y.unit||null))return {amount:+x.amount+ +y.amount,unit:x.unit||null};
+ const t=q=>q.amount!=null&&!q.unit?fmtN(q.amount)+' ud':qtyText(q.amount,q.unit);
+ return {amount:null,unit:t(x)+' + '+t(y)};
+}
+// Clave para detectar el mismo producto aunque esté en singular/plural, con tildes o mayúsculas
+const STOP=new Set(['de','del','la','el','los','las','y','con']);
+function singular(w){
+ if(w.length<=3)return w;
+ if(w.endsWith('ces'))return w.slice(0,-3)+'z';
+ if(w.endsWith('s')&&!w.endsWith('ss'))w=w.slice(0,-1);
+ if(w.length>3&&w.endsWith('e')&&!/[aeiou]e$/.test(w))w=w.slice(0,-1);
+ return w;
+}
+function key(name){
+ return String(name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ')
+  .split(/\s+/).filter(w=>w&&!STOP.has(w)).map(singular).join(' ');
+}
+function ingredientes(r,raciones){
+ const factor=raciones&&r.servings?raciones/r.servings:1;
+ return String(r.ingredients||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+  const p=parseIng(s);if(p.amount!=null)p.amount=Math.round(p.amount*factor*100)/100;return p});
+}
+// Junta ingredientes de varias recetas sumando cantidades del mismo producto
+function juntar(lista){
+ const mp=new Map();
+ lista.forEach(p=>{const k=key(p.name);if(!k)return;
+  if(mp.has(k)){const o=mp.get(k);Object.assign(o,addQ(o,p))}else mp.set(k,{name:p.name,amount:p.amount,unit:p.unit,k})});
+ return [...mp.values()];
+}
+
+/* ---------- Arranque, sesión y tiempo real ---------- */
+let rtCh=null,rtTimer=null,pendingDraw=false;
+function tecleando(){const a=document.activeElement;return a&&(a.tagName=='TEXTAREA'||a.tagName=='SELECT'||(a.tagName=='INPUT'&&!['checkbox','radio','button'].includes(a.type)))}
+function safeDraw(){if(tecleando()){pendingDraw=true;return}draw()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingDraw&&!tecleando()){pendingDraw=false;draw()}},400));
+function startRealtime(){
+ if(rtCh||!hh)return;
+ rtCh=sb.channel('hogar-'+hh.id);
+ ['recipes','menu_entries','shopping_items','tuppers','pantry_items'].forEach(t=>
+  rtCh.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(rtTimer);rtTimer=setTimeout(async()=>{await loadData();safeDraw()},500)}));
+ rtCh.subscribe(st=>{document.getElementById('live').textContent=st=='SUBSCRIBED'?'● en directo':''});
+}
+function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}document.getElementById('live').textContent=''}
+
+function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
 function shell(inner){
- $m.innerHTML=`<nav style="margin:-12px -12px 12px"><button data-v="menu" class="${vista=='menu'?'on':''}">Menú</button><button data-v="recetas" class="${vista=='recetas'?'on':''}">Recetas</button><button data-v="tuppers" class="${vista=='tuppers'?'on':''}">Tuppers</button><button data-v="compra" class="${vista=='compra'?'on':''}">Compra</button><button data-v="hogar" class="${vista=='hogar'?'on':''}">Hogar</button></nav>`+inner;
- $m.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;msg='';draw()});
+ const tabs=[['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa'],['hogar','Hogar']];
+ $m.innerHTML=`<nav style="margin:-12px -12px 12px">${tabs.map(([v,t])=>`<button data-v="${v}" class="${vista==v?'on':''}">${t}</button>`).join('')}</nav>`+
+  (faltaSQL?'<div class="card warn"><b>Falta un paso en Supabase.</b> Ejecuta el archivo 004_mejoras.sql en el SQL Editor para activar cantidades, despensa y tiempo real.</div>':'')+inner;
+ $m.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;msg='';editId=null;draw();window.scrollTo(0,0)});
+ const on=$m.querySelector('nav button.on');if(on)on.scrollIntoView({inline:'nearest',block:'nearest'});
 }
 async function init(){
  if(!window.supabase){$m.textContent='No se pudo cargar la librería de Supabase. Revisa la conexión.';return}
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const {data}=await sb.auth.getSession(); session=data.session;
  sb.auth.onAuthStateChange((_e,s)=>{const had=!!session;session=s;if(!!s!==had)boot()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hh)loadData().then(draw)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hh)loadData().then(safeDraw)});
  boot();
 }
 async function boot(){
- if(!session){hh=null;return drawLogin()}
+ if(!session){hh=null;stopRealtime();return drawLogin()}
  const {data,error}=await sb.from('household_members').select('household_id, households(id,name,invite_code)').limit(1);
  if(error){$m.textContent='Error: '+error.message;return}
  hh=data[0]?data[0].households:null;
  if(!hh)return drawJoin();
- await loadData(); draw();
+ localStorage.removeItem('codigo');
+ if(urlCode)history.replaceState(null,'',location.pathname);
+ await loadData(); startRealtime(); draw();
 }
 async function loadData(){
- const [r,e,c,tp]=await Promise.all([
+ const [r,e,c,tp,pa,mb]=await Promise.all([
   sb.from('recipes').select('*').order('name'),
   sb.from('menu_entries').select('*'),
   sb.from('shopping_items').select('*').order('created_at'),
-  sb.from('tuppers').select('*').order('frozen_on')]);
- recetas=r.data||[]; menu={}; compra=c.data||[]; tuppers=tp.data||[];
+  sb.from('tuppers').select('*').order('frozen_on'),
+  sb.from('pantry_items').select('*').order('name'),
+  sb.from('household_members').select('user_id',{count:'exact',head:true}).eq('household_id',hh.id)]);
+ recetas=(r.data||[]).map(x=>Object.assign({servings:4},x)); menu={}; compra=c.data||[]; tuppers=tp.data||[];
+ despensa=pa.data||[]; faltaSQL=!!pa.error; miembros=mb.count||0;
  (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
+ Object.keys(lote).forEach(id=>{if(!recetas.some(x=>x.id==id)){delete lote[id];delete congelar[id]}});
 }
 function drawLogin(){
- $m.innerHTML=`<div class="card"><h3>Entrar</h3><small>Correo y contraseña (mínimo 6 caracteres).</small>
- <input id="em" type="email" placeholder="Correo" autocomplete="email"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password">
+ const inv=localStorage.getItem('codigo');
+ $m.innerHTML=(inv?'<div class="card warn">Te han invitado a un hogar. Crea tu cuenta (o entra) y te unirás automáticamente.</div>':'')+
+ `<div class="card"><h3>Entrar</h3><small>Correo y contraseña (mínimo 6 caracteres).</small>
+ <input id="em" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password">
  <div class="err" id="er">${esc(msg)}</div><button class="b" id="in">Entrar</button><button class="b sec" id="up">Crear cuenta</button></div>`;
  const go=async mode=>{
   const email=document.getElementById('em').value.trim(),password=document.getElementById('pw').value;
@@ -93,78 +225,204 @@ function drawLogin(){
  };
  document.getElementById('in').onclick=()=>go('in');document.getElementById('up').onclick=()=>go('up');
 }
-function drawJoin(){
- $m.innerHTML=`<div class="card"><h3>Vuestro hogar</h3><small>El primero crea el hogar; la otra persona entra con el código de invitación.</small>
- <input id="hn" placeholder="Nombre del hogar (p. ej. Casa)"><button class="b" id="cr">Crear hogar</button></div>
- <div class="card"><h3>Unirme con código</h3><input id="cd" placeholder="Código de invitación"><button class="b sec" id="jn">Unirme</button>
- <div class="err">${esc(msg)}</div></div><button class="b sec" id="out">Salir</button>`;
+async function drawJoin(){
+ const inv=localStorage.getItem('codigo');
+ if(inv&&!msg){const {error}=await sb.rpc('join_household',{p_code:inv});if(!error){localStorage.removeItem('codigo');return boot()}msg='El código del enlace no ha funcionado: '+error.message;localStorage.removeItem('codigo')}
+ $m.innerHTML=`<div class="card"><h3>Unirme con código</h3><small>Si tu pareja ya creó el hogar, pídele el código (está en su pestaña Hogar).</small><input id="cd" placeholder="Código de invitación" autocapitalize="off" autocorrect="off" value="${esc(inv||'')}"><button class="b" id="jn">Unirme</button>
+ <div class="err">${esc(msg)}</div></div>
+ <div class="card"><h3>Crear un hogar nuevo</h3><small>Solo si sois los primeros en usar la app.</small>
+ <input id="hn" placeholder="Nombre del hogar (p. ej. Casa)"><button class="b sec" id="cr">Crear hogar</button></div><button class="b sec" id="out">Salir</button>`;
  document.getElementById('cr').onclick=async()=>{const n=document.getElementById('hn').value.trim()||'Casa';const {error}=await sb.rpc('create_household',{p_name:n});msg=error?error.message:'';boot()};
- document.getElementById('jn').onclick=async()=>{const {error}=await sb.rpc('join_household',{p_code:document.getElementById('cd').value.trim()});msg=error?error.message:'';boot()};
+ document.getElementById('jn').onclick=async()=>{const code=document.getElementById('cd').value.replace(/\s/g,'').toLowerCase();if(!code)return;const {error}=await sb.rpc('join_household',{p_code:code});msg=error?(error.message=='Código no válido'?'Código no válido. Revisa que esté bien copiado.':error.message):'';boot()};
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- if(vista=='menu')return drawMenu();if(vista=='recetas')return drawRecetas();if(vista=='compra')return drawCompra();if(vista=='tuppers')return drawTuppers();drawHogar();
+ const v={menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,hogar:drawHogar}[vista];
+ (v||drawMenu)();
 }
+
+/* ---------- Menú ---------- */
 function drawMenu(){
  const opts=sel=>'<option value="">—</option>'+recetas.map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
- shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+['comida','cena'].map(c=>{
+ shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+
+ (Object.keys(menu).length?'<div class="card"><button class="b sec" id="tolote">Preparar batch cooking con este menú</button></div>':'')+
+ DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+['comida','cena'].map(c=>{
   const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id);
-  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}">${opts(id)}</select><span>${r?tags(r):''}</span></div>`}).join('')+'</div>').join(''));
+  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`}).join('')+'</div>').join(''));
  $m.querySelectorAll('select').forEach(s=>s.onchange=async()=>{
   const day=+s.dataset.d,meal=s.dataset.c;
   const q=s.value?sb.from('menu_entries').upsert({household_id:hh.id,day,meal,recipe_id:s.value},{onConflict:'household_id,day,meal'})
                  :sb.from('menu_entries').delete().eq('household_id',hh.id).eq('day',day).eq('meal',meal);
   const {error}=await q; if(error)alert(error.message);
-  await loadData();draw()});
+  s.blur();await loadData();draw()});
+ const tl=document.getElementById('tolote');
+ if(tl)tl.onclick=()=>{lote={};congelar={};new Set(Object.values(menu)).forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();vista='cocinar';msg='';draw()};
 }
+
+/* ---------- Cocinar (batch cooking) ---------- */
+function drawCocinar(){
+ const sel=recetas.filter(r=>lote[r.id]);
+ const necesarios=juntar(sel.flatMap(r=>ingredientes(r,lote[r.id])));
+ const enCompra=new Set(compra.map(i=>key(i.name))),enDesp=new Set(despensa.map(i=>key(i.name)));
+ const orden=[...sel].sort((a,b)=>(b.minutes||0)-(a.minutes||0));
+ const maxMin=Math.max(0,...sel.map(r=>r.minutes||0));
+ const congDef=r=>congelar[r.id]!=null?congelar[r.id]:(r.freezable?lote[r.id]:0);
+ shell(`<div class="card"><h3>1. ¿Qué vais a cocinar?</h3><small>Marca las recetas y cuántas raciones quieres de cada una. Las cantidades se ajustan solas.</small>
+  ${Object.keys(menu).length?'<button class="b sec" id="frommenu">Usar las recetas del menú</button>':''}
+  ${recetas.map(r=>`<div class="item" style="grid-template-columns:26px minmax(0,1fr) auto"><input type="checkbox" data-pick="${esc(r.id)}" ${lote[r.id]?'checked':''}>
+   <span>${esc(r.name)} <small>${r.minutes?r.minutes+' min':''}</small></span>
+   ${lote[r.id]?`<span class="flex"><input class="num" type="number" min="1" inputmode="numeric" data-rac="${esc(r.id)}" value="${lote[r.id]}"><small>rac.</small></span>`:'<span></span>'}</div>`).join('')}
+  </div>`+
+ (sel.length?`<div class="card"><h3>2. Lo que necesitáis</h3><small>Suma de todas las recetas elegidas.</small><ul>${necesarios.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span> ${enDesp.has(p.k)?'<span class="tag g">en despensa</span>':enCompra.has(p.k)?'<span class="tag">ya en la lista</span>':''}</li>`).join('')}</ul>
+  <button class="b" id="tocompra">Añadir lo que falta a la compra</button><div class="err ok">${esc(msg)}</div></div>
+  <div class="card"><h3>3. Orden sugerido</h3><small>Empieza por lo que más tarda: mientras se cuece, vas preparando lo siguiente.${maxMin?` La receta más larga tarda unos ${maxMin} min.`:''}</small>
+  <ol>${orden.map(r=>`<li>${esc(r.name)} <small>${r.minutes?'· '+r.minutes+' min':'· sin tiempo indicado'}</small></li>`).join('')}</ol></div>
+  <div class="card"><h3>4. Al terminar</h3><small>Indica cuántas raciones van al congelador de cada plato. Se crearán los tuppers y se descontará de la despensa lo que tenga cantidad.</small>
+  ${sel.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}${r.freezable?'':' <small>(no congela bien)</small>'}</span><span class="flex"><input class="num" type="number" min="0" inputmode="numeric" data-cong="${esc(r.id)}" value="${congDef(r)}"><small>rac.</small></span></div>`).join('')}
+  <button class="b" id="hecho">Ya está cocinado: crear tuppers</button></div>`
+ :'<div class="card mut">Elige al menos una receta para ver la compra, el orden y crear los tuppers.</div>'));
+ const fm=document.getElementById('frommenu');
+ if(fm)fm.onclick=()=>{lote={};congelar={};new Set(Object.values(menu)).forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();msg='';draw()};
+ $m.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{const r=recetas.find(x=>x.id==c.dataset.pick);if(c.checked)lote[r.id]=r.servings||4;else{delete lote[r.id];delete congelar[r.id]}saveLote();msg='';draw()});
+ $m.querySelectorAll('[data-rac]').forEach(i=>i.onchange=()=>{const n=parseInt(i.value,10);if(n>=1){lote[i.dataset.rac]=n;delete congelar[i.dataset.rac];saveLote()}draw()});
+ $m.querySelectorAll('[data-cong]').forEach(i=>i.onchange=()=>{const n=parseInt(i.value,10);congelar[i.dataset.cong]=n>=0?n:0;saveLote()});
+ const tc=document.getElementById('tocompra');
+ if(tc)tc.onclick=async()=>{msg=await anadirACompra(necesarios);draw()};
+ const he=document.getElementById('hecho');
+ if(he)he.onclick=async()=>{
+  const hoy=new Date().toLocaleDateString('sv');
+  const rows=sel.map(r=>({household_id:hh.id,recipe_id:r.id,name:r.name,portions:parseInt(congelar[r.id]!=null?congelar[r.id]:congDef(r),10)||0,frozen_on:hoy})).filter(x=>x.portions>0);
+  if(!confirm(rows.length?`Se crearán ${rows.length} tuppers (${rows.reduce((a,x)=>a+x.portions,0)} raciones). ¿Seguir?`:'No hay raciones para congelar. ¿Marcar como cocinado igualmente?'))return;
+  if(rows.length){const {error}=await sb.from('tuppers').insert(rows);if(error){alert(error.message);return}}
+  await descontarDespensa(necesarios);
+  lote={};congelar={};saveLote();msg='';await loadData();vista='tuppers';draw();
+ };
+}
+async function descontarDespensa(necesarios){
+ for(const p of necesarios){
+  const d=despensa.find(x=>key(x.name)==p.k);
+  if(!d||d.amount==null||p.amount==null||(d.unit||null)!=(p.unit||null))continue;
+  const resto=Math.round((d.amount-p.amount)*100)/100;
+  if(resto<=0)await sb.from('pantry_items').delete().eq('id',d.id);
+  else await sb.from('pantry_items').update({amount:resto}).eq('id',d.id);
+ }
+}
+// Añade a la compra los productos que no estén ya en la lista ni en la despensa
+async function anadirACompra(lista){
+ const enCompra=new Set(compra.map(i=>key(i.name))),enDesp=new Set(despensa.map(i=>key(i.name)));
+ const tienda=new Map(compra.map(i=>[key(i.name),i.store]));
+ const rows=[],ya=[],desp=[];
+ lista.forEach(p=>{const k=p.k||key(p.name);
+  if(enDesp.has(k))return desp.push(p.name);
+  if(enCompra.has(k))return ya.push(p.name);
+  enCompra.add(k);
+  const row={household_id:hh.id,name:p.name,store:tienda.get(k)||'Mercadona'};
+  if(!faltaSQL){row.amount=p.amount;row.unit=p.unit}
+  rows.push(row)});
+ if(rows.length){const {error}=await sb.from('shopping_items').insert(rows);if(error)return error.message}
+ await loadData();
+ return (rows.length?'Añadidos '+rows.length+' productos.':'No había nada nuevo que añadir.')+
+  (ya.length?' Ya estaban en la lista: '+ya.join(', ')+'.':'')+(desp.length?' En la despensa: '+desp.join(', ')+'.':'');
+}
+
+/* ---------- Recetas ---------- */
 function drawRecetas(){
- shell(`<div class="card"><b>Mostrar:</b> <label><input type="checkbox" id="fp" ${f.pescado?'checked':''} style="width:auto"> pescado</label> <label><input type="checkbox" id="fc" ${f.carne?'checked':''} style="width:auto"> carne</label></div>`+
+ const nombres=new Set(recetas.map(r=>key(r.name)));
+ const nuevas=EXTRA.filter(x=>!nombres.has(key(x[0])));
+ const ed=editId?recetas.find(r=>r.id==editId):null;
+ shell(`<div class="card"><b>Mostrar:</b> <label><input type="checkbox" id="fp" ${f.pescado?'checked':''}> pescado</label> &nbsp; <label><input type="checkbox" id="fc" ${f.carne?'checked':''}> carne</label></div>`+
  (recetas.length?'':'<div class="card">No hay recetas todavía.<button class="b" id="seed">Cargar 8 recetas de ejemplo</button></div>')+
- recetas.filter(r=>(f.pescado||r.kind!='pescado')&&(f.carne||r.kind!='carne')).map(r=>`<div class="card"><h3>${esc(r.name)}</h3>${tags(r)}<details><summary>Ingredientes</summary><p>${esc(r.ingredients)}</p></details><button class="del" data-del="${esc(r.id)}">Eliminar</button></div>`).join('')+
- `<div class="card"><h3>Añadir receta</h3><input id="an" placeholder="Nombre"><textarea id="ai" placeholder="Ingredientes separados por comas"></textarea>
- <select id="ak"><option value="">Sin carne ni pescado</option><option value="carne">Lleva carne</option><option value="pescado">Lleva pescado</option></select>
- <label><input type="checkbox" id="at" checked style="width:auto"> Apta para tupper/congelar</label><div class="err">${esc(msg)}</div><button class="b" id="add">Guardar receta</button></div>`);
+ (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} recetas nuevas de cuchara</b> listas para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
+ recetas.filter(r=>(f.pescado||r.kind!='pescado')&&(f.carne||r.kind!='carne')).map(r=>`<div class="card"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
+  <details><summary>Ingredientes</summary><ul>${ingredientes(r).map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul></details>
+  <div class="flex" style="justify-content:space-between"><button class="del" style="color:var(--acc)" data-ed="${esc(r.id)}">Editar</button><button class="del" data-del="${esc(r.id)}">Eliminar</button></div></div>`).join('')+
+ `<div class="card" id="form"><h3>${ed?'Editar receta':'Añadir receta'}</h3><input id="an" placeholder="Nombre" value="${esc(ed?ed.name:'')}">
+ <textarea id="ai" rows="3" placeholder="Ingredientes separados por comas, con cantidad delante si quieres: 300 g lentejas, 1 cebolla, 2 dientes ajo">${esc(ed?ed.ingredients:'')}</textarea>
+ ${faltaSQL?'':`<div class="flex"><input id="as" class="num" type="number" min="1" inputmode="numeric" value="${ed?ed.servings||4:4}"><small>raciones</small><input id="am" class="num" type="number" min="1" inputmode="numeric" value="${ed&&ed.minutes?ed.minutes:''}" placeholder="?"><small>minutos</small></div>`}
+ <select id="ak"><option value="">Sin carne ni pescado</option><option value="carne" ${ed&&ed.kind=='carne'?'selected':''}>Lleva carne</option><option value="pescado" ${ed&&ed.kind=='pescado'?'selected':''}>Lleva pescado</option></select>
+ <label><input type="checkbox" id="at" ${!ed||ed.freezable?'checked':''}> Apta para tupper/congelar</label><div class="err">${esc(msg)}</div>
+ <button class="b" id="add">${ed?'Guardar cambios':'Guardar receta'}</button>${ed?'<button class="b sec" id="cancel">Cancelar</button>':''}</div>`);
  document.getElementById('fp').onchange=e=>{f.pescado=e.target.checked;drawRecetas()};
  document.getElementById('fc').onchange=e=>{f.carne=e.target.checked;drawRecetas()};
+ const toRow=([name,freezable,kind,minutes,ingredients])=>faltaSQL?{household_id:hh.id,name,freezable,kind,ingredients}:{household_id:hh.id,name,freezable,kind,minutes,ingredients,servings:4};
  const sd=document.getElementById('seed');
- if(sd)sd.onclick=async()=>{const {error}=await sb.from('recipes').insert(SEED.map(([name,freezable,kind,ingredients])=>({household_id:hh.id,name,freezable,kind,ingredients})));msg=error?error.message:'';await loadData();draw()};
+ if(sd)sd.onclick=async()=>{const {error}=await sb.from('recipes').insert(SEED.map(toRow));msg=error?error.message:'';await loadData();draw()};
+ const ex=document.getElementById('extra');
+ if(ex)ex.onclick=async()=>{const {error}=await sb.from('recipes').insert(nuevas.map(toRow));msg=error?error.message:'';await loadData();draw()};
  $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar esta receta? También se quitará del menú.'))return;await sb.from('recipes').delete().eq('id',b.dataset.del);await loadData();draw()});
+ $m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{editId=b.dataset.ed;msg='';draw();document.getElementById('form').scrollIntoView()});
+ const cn=document.getElementById('cancel');if(cn)cn.onclick=()=>{editId=null;msg='';draw()};
  document.getElementById('add').onclick=async()=>{
-  const name=document.getElementById('an').value.trim();if(!name)return;
-  const {error}=await sb.from('recipes').insert({household_id:hh.id,name,ingredients:document.getElementById('ai').value.trim(),kind:document.getElementById('ak').value||null,freezable:document.getElementById('at').checked});
-  msg=error?error.message:'';await loadData();draw()};
+  const name=document.getElementById('an').value.trim();if(!name){msg='Escribe el nombre de la receta.';return draw()}
+  const row={name,ingredients:document.getElementById('ai').value.trim(),kind:document.getElementById('ak').value||null,freezable:document.getElementById('at').checked};
+  if(!faltaSQL){row.servings=parseInt(document.getElementById('as').value,10)||4;row.minutes=parseInt(document.getElementById('am').value,10)||null}
+  const {error}=ed?await sb.from('recipes').update(row).eq('id',ed.id):await sb.from('recipes').insert(Object.assign({household_id:hh.id},row));
+  msg=error?error.message:'';if(!error)editId=null;await loadData();draw()};
 }
+
+/* ---------- Compra ---------- */
 function drawCompra(){
- const stores=['Mercadona','Lidl','Otro'];
  const grp=s=>compra.filter(i=>i.store==s);
- shell(`<div class="card"><button class="b" id="gen">Generar desde el menú</button><small>Añade los ingredientes de las recetas del menú que aún no estén en la lista. Cada ingrediente recuerda la tienda que le pongas mientras siga en la lista.</small><div class="err">${esc(msg)}</div></div>`+
+ shell(`<div class="card"><button class="b" id="gen">Generar desde el menú</button><small>Añade los ingredientes de las recetas del menú (una vez cada receta) que no estén ya en la lista ni en la despensa.</small><div class="err ok">${esc(msg)}</div></div>`+
  (compra.length?'':'<div class="card">La lista está vacía.</div>')+
- stores.map(s=>grp(s).length?`<div class="card"><h3>${s}</h3>`+grp(s).map(i=>`<div class="row" style="grid-template-columns:28px 1fr 100px 24px"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''} style="width:auto;margin:0"><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)}</span><select data-st="${esc(i.id)}" style="margin:0;padding:4px">${stores.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
- `<div class="card"><h3>Añadir producto</h3><input id="nn" placeholder="Producto"><select id="ns">${stores.map(t=>`<option>${t}</option>`).join('')}</select><button class="b" id="na">Añadir</button></div>`+
- (compra.some(i=>i.checked)?'<button class="b sec" id="clean">Quitar los marcados</button>':''));
+ STORES.map(s=>grp(s).length?`<div class="card"><h3>${s} <small>(${grp(s).filter(i=>!i.checked).length} pendientes)</small></h3>`+grp(s).map(i=>`<div class="item"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''}><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)} <span class="q">${esc(qtyText(i.amount,i.unit))}</span></span><select data-st="${esc(i.id)}" aria-label="Tienda">${STORES.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
+ `<div class="card"><h3>Añadir producto</h3><input id="nn" placeholder="Producto, p. ej. 2 kg patatas"><select id="ns">${STORES.map(t=>`<option>${t}</option>`).join('')}</select><button class="b" id="na">Añadir</button></div>`+
+ (compra.some(i=>i.checked)?`<div class="card"><small>Productos marcados:</small>${faltaSQL?'':'<button class="b" id="todesp">Guardar marcados en la despensa</button>'}<button class="b sec" id="clean">Quitar los marcados</button></div>`:''));
  const reload=async()=>{await loadData();draw()};
  document.getElementById('gen').onclick=async()=>{
-  const have=new Map(compra.map(i=>[i.name.toLowerCase(),i.store]));
-  const seen=new Set(have.keys()),rows=[];
-  Object.values(menu).forEach(rid=>{const r=recetas.find(x=>x.id==rid);if(!r)return;
-   r.ingredients.split(',').map(s=>s.trim()).filter(Boolean).forEach(n=>{const k=n.toLowerCase();if(seen.has(k))return;seen.add(k);rows.push({household_id:hh.id,name:n,store:'Mercadona'})})});
-  if(!rows.length){msg=Object.keys(menu).length?'Ya está todo en la lista.':'El menú está vacío: elige recetas primero.';return draw()}
-  const {error}=await sb.from('shopping_items').insert(rows);msg=error?error.message:'Añadidos '+rows.length+' productos.';reload()};
- document.getElementById('na').onclick=async()=>{const name=document.getElementById('nn').value.trim();if(!name)return;
-  const {error}=await sb.from('shopping_items').insert({household_id:hh.id,name,store:document.getElementById('ns').value});msg=error?error.message:'';reload()};
+  const ids=[...new Set(Object.values(menu))];
+  if(!ids.length){msg='El menú está vacío: elige recetas primero.';return draw()}
+  msg=await anadirACompra(juntar(ids.map(id=>recetas.find(x=>x.id==id)).filter(Boolean).flatMap(r=>ingredientes(r))));draw()};
+ document.getElementById('na').onclick=async()=>{
+  const txt=document.getElementById('nn').value.trim();if(!txt)return;
+  const p=parseIng(txt),k=key(p.name),ex=compra.find(i=>key(i.name)==k);
+  if(ex){const upd={checked:false};if(!faltaSQL&&(p.amount!=null||p.unit))Object.assign(upd,ex.checked?{amount:p.amount,unit:p.unit}:addQ(ex,p));
+   await sb.from('shopping_items').update(upd).eq('id',ex.id);msg=ex.checked?`"${ex.name}" ya estaba marcado: lo he vuelto a poner pendiente.`:`"${ex.name}" ya estaba en la lista${upd.amount!=null||upd.unit?': he sumado la cantidad':''}.`;return reload()}
+  const row={household_id:hh.id,name:p.name,store:document.getElementById('ns').value};if(!faltaSQL){row.amount=p.amount;row.unit=p.unit}
+  const {error}=await sb.from('shopping_items').insert(row);msg=error?error.message:'';reload()};
  $m.querySelectorAll('[data-chk]').forEach(c=>c.onchange=async()=>{await sb.from('shopping_items').update({checked:c.checked}).eq('id',c.dataset.chk);reload()});
- $m.querySelectorAll('[data-st]').forEach(s=>s.onchange=async()=>{await sb.from('shopping_items').update({store:s.value}).eq('id',s.dataset.st);reload()});
+ $m.querySelectorAll('[data-st]').forEach(s=>s.onchange=async()=>{await sb.from('shopping_items').update({store:s.value}).eq('id',s.dataset.st);s.blur();reload()});
  $m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('shopping_items').delete().eq('id',b.dataset.rm);reload()});
  const cl=document.getElementById('clean');if(cl)cl.onclick=async()=>{await sb.from('shopping_items').delete().eq('household_id',hh.id).eq('checked',true);msg='';reload()};
+ const td=document.getElementById('todesp');if(td)td.onclick=async()=>{
+  const marcados=compra.filter(i=>i.checked);
+  for(const i of marcados)await guardarEnDespensa({name:i.name,amount:i.amount,unit:i.unit});
+  await sb.from('shopping_items').delete().eq('household_id',hh.id).eq('checked',true);
+  msg='Guardados '+marcados.length+' productos en la despensa.';reload()};
 }
+
+/* ---------- Despensa ---------- */
+async function guardarEnDespensa(p){
+ const k=key(p.name),ex=despensa.find(d=>key(d.name)==k);
+ if(ex){const q=addQ(ex,p);const {error}=await sb.from('pantry_items').update(q).eq('id',ex.id);Object.assign(ex,q);return error}
+ const row={household_id:hh.id,name:p.name,amount:p.amount??null,unit:p.unit??null};
+ const {data,error}=await sb.from('pantry_items').insert(row).select();if(data)despensa.push(data[0]);return error;
+}
+function drawDespensa(){
+ if(faltaSQL)return shell('<div class="card">La despensa estará disponible cuando ejecutes 004_mejoras.sql en Supabase.</div>');
+ const faltan=BASICOS.filter(b=>!despensa.some(d=>key(d.name)==key(b)));
+ shell(`<div class="card"><h3>Despensa</h3><small>Lo que tengáis aquí no se añade a la compra al generarla. Al cocinar desde la pestaña Cocinar se descuenta lo que tenga cantidad.</small></div>`+
+ (despensa.length?`<div class="card">${despensa.map(d=>`<div class="item" style="grid-template-columns:minmax(0,1fr) 110px 28px"><span>${esc(d.name)}</span><input data-q="${esc(d.id)}" value="${esc(qtyText(d.amount,d.unit))}" placeholder="cantidad" style="margin:0;padding:6px;font-size:15px"><button class="del" data-rm="${esc(d.id)}" title="Quitar">✕</button></div>`).join('')}</div>`:'<div class="card">La despensa está vacía.</div>')+
+ `<div class="card"><h3>Añadir</h3><input id="dn" placeholder="Producto, p. ej. 1 kg arroz"><button class="b" id="da">Añadir a la despensa</button><div class="err">${esc(msg)}</div>
+ ${faltan.length?`<button class="b sec" id="basicos">Añadir básicos (${esc(faltan.join(', '))})</button>`:''}</div>`);
+ const reload=async()=>{await loadData();draw()};
+ document.getElementById('da').onclick=async()=>{const txt=document.getElementById('dn').value.trim();if(!txt)return;const e=await guardarEnDespensa(parseIng(txt));msg=e?e.message:'';reload()};
+ const bs=document.getElementById('basicos');if(bs)bs.onclick=async()=>{const {error}=await sb.from('pantry_items').insert(faltan.map(name=>({household_id:hh.id,name})));msg=error?error.message:'';reload()};
+ $m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('pantry_items').delete().eq('id',b.dataset.rm);reload()});
+ $m.querySelectorAll('[data-q]').forEach(i=>i.onchange=async()=>{const v=i.value.trim();let q={amount:null,unit:null};
+  if(v){const p=parseIng(v+' x');q=p.amount!=null?{amount:p.amount,unit:p.unit}:{amount:null,unit:v}}
+  await sb.from('pantry_items').update(q).eq('id',i.dataset.q);i.blur();reload()});
+}
+
+/* ---------- Tuppers ---------- */
 function drawTuppers(){
  const hoy=new Date().toLocaleDateString('sv');
  const dias=d=>{const n=Math.round((new Date(hoy+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);return n<=0?'hoy':n==1?'hace 1 día':'hace '+n+' días'};
  const total=tuppers.reduce((a,t)=>a+t.portions,0);
- shell(`<div class="card"><h3>Congelador</h3><b>${total}</b> raciones en <b>${tuppers.length}</b> tuppers.</div>`+
+ shell(`<div class="card"><h3>Congelador</h3><b>${total}</b> raciones en <b>${tuppers.length}</b> tuppers.<br><small>Los tuppers se crean solos al terminar en la pestaña Cocinar, o puedes apuntarlos abajo.</small></div>`+
  (tuppers.length?'':'<div class="card">No hay tuppers apuntados todavía.</div>')+
  tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>
-  <div style="display:flex;gap:6px;margin-top:6px"><button class="b" data-sacar="${esc(t.id)}" style="margin:0">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="margin:0;width:70px">+1</button></div>
+  <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
   <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
  `<div class="card"><h3>Apuntar tuppers</h3>
   <select id="tr"><option value="">Otro plato (escribirlo abajo)</option>${recetas.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
@@ -187,10 +445,23 @@ function drawTuppers(){
   const {error}=await sb.from('tuppers').insert({household_id:hh.id,recipe_id:rec?rec.id:null,name,portions,frozen_on:document.getElementById('tf').value||hoy});
   msg=error?error.message:'';reload()};
 }
+
+/* ---------- Hogar ---------- */
 function drawHogar(){
- shell(`<div class="card"><h3>${esc(hh.name)}</h3><small>Código para invitar a otra persona:</small><div class="code">${esc(hh.invite_code)}</div>
+ const link=location.origin+location.pathname+'?codigo='+encodeURIComponent(hh.invite_code);
+ shell(`<div class="card"><h3>${esc(hh.name)}</h3><small>${miembros} ${miembros==1?'persona':'personas'} en el hogar.</small></div>
+ <div class="card"><h3>Invitar a tu pareja</h3><small>Lo más fácil: envíale el enlace (por WhatsApp, por ejemplo). Al abrirlo y crear su cuenta, se une sola.</small>
+ <button class="b" id="share">Compartir enlace de invitación</button>
+ <small>O que escriba este código en su pantalla de "Unirme con código":</small><div class="code">${esc(hh.invite_code)}</div><button class="b sec" id="copy">Copiar código</button>
+ <div class="err ok">${esc(msg)}</div>
  <small class="mut">Quien tenga este código y una cuenta puede unirse al hogar, así que compártelo solo con quien quieras.</small></div>
+ <div class="card"><h3>Tenerla como una app</h3><small><b>iPhone (Safari):</b> botón Compartir (cuadrado con flecha) → "Añadir a pantalla de inicio".<br><b>Android (Chrome):</b> menú ⋮ → "Añadir a pantalla de inicio".</small></div>
  <div class="card"><small>Sesión: ${esc(session.user.email)}</small><button class="b sec" id="out">Salir</button></div>`);
+ const copiar=async t=>{try{await navigator.clipboard.writeText(t);msg='Copiado.'}catch(e){msg='No se pudo copiar; mantén pulsado para copiarlo a mano.'}draw()};
+ document.getElementById('copy').onclick=()=>copiar(hh.invite_code);
+ document.getElementById('share').onclick=async()=>{
+  if(navigator.share){try{await navigator.share({title:'Menú familiar',text:'Únete a nuestro hogar en la app del menú:',url:link})}catch(e){}}
+  else copiar(link)};
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 init();
