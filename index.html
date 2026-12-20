@@ -51,6 +51,11 @@ details summary{cursor:pointer;color:var(--acc);font-size:14px}
 input[type=checkbox]{width:auto;margin:0;transform:scale(1.2)}
 input.num{width:70px;text-align:center}
 ol,ul{margin:6px 0;padding-left:22px}
+button:disabled{opacity:.5}
+.chip{display:inline-block;padding:8px 12px;margin:3px 3px 3px 0;border:1px solid var(--line);border-radius:99px;background:#fff;font:inherit;font-size:15px;color:var(--ink)}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip.has{background:#dcfce7;color:#15803d;border-color:#86efac}
+.step button{width:40px;padding:4px;margin:0}
 </style>
 </head>
 <body>
@@ -91,6 +96,7 @@ const BASICOS=['sal','aceite','pimentón','laurel','comino','vinagre'];
 const $m=document.getElementById('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sb,session=null,hh=null,miembros=0,recetas=[],compra=[],tuppers=[],despensa=[],menu={},vista='hoy',faltaRating=false,msg='',editId=null,faltaSQL=false;
+let alta={},altaOtro='',altaFecha='',habSel=new Set(),listaPrev=null,listaTxt='';
 let lote=JSON.parse(localStorage.getItem('lote')||'{}');       // {recipeId: raciones}
 let congelar=JSON.parse(localStorage.getItem('congelar')||'{}'); // {recipeId: raciones a congelar}
 const saveLote=()=>{localStorage.setItem('lote',JSON.stringify(lote));localStorage.setItem('congelar',JSON.stringify(congelar))};
@@ -433,9 +439,11 @@ function drawCompra(){
  shell(`<div class="card"><button class="b" id="gen">Generar desde el menú</button><small>Añade los ingredientes de las recetas del menú (una vez cada receta) que no estén ya en la lista ni en la despensa.</small><div class="err ok">${esc(msg)}</div></div>`+
  (compra.length?'':'<div class="card">La lista está vacía.</div>')+
  STORES.map(s=>grp(s).length?`<div class="card"><h3>${s} <small>(${grp(s).filter(i=>!i.checked).length} pendientes)</small></h3>`+grp(s).map(i=>`<div class="item"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''}><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)} <span class="q">${esc(qtyText(i.amount,i.unit))}</span></span><select data-st="${esc(i.id)}" aria-label="Tienda">${STORES.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
+ codigoCard()+
  `<div class="card"><h3>Añadir producto</h3><input id="nn" placeholder="Producto, p. ej. 2 kg patatas"><select id="ns">${STORES.map(t=>`<option>${t}</option>`).join('')}</select><button class="b" id="na">Añadir</button></div>`+
  (compra.some(i=>i.checked)?`<div class="card"><small>Productos marcados:</small>${faltaSQL?'':'<button class="b" id="todesp">Guardar marcados en la despensa</button>'}<button class="b sec" id="clean">Quitar los marcados</button></div>`:''));
  const reload=async()=>{await loadData();draw()};
+ bindCodigo(reload);
  document.getElementById('gen').onclick=async()=>{
   const ids=[...new Set(Object.values(menu))];
   if(!ids.length){msg='El menú está vacío: elige recetas primero.';return draw()}
@@ -458,6 +466,85 @@ function drawCompra(){
   msg='Guardados '+marcados.length+' productos en la despensa.';reload()};
 }
 
+/* ---------- Código de barras (Open Food Facts) ---------- */
+let off={code:'',res:null,err:'',loading:false,nombre:'',q:''};
+const ALERG={gluten:'gluten',milk:'leche',eggs:'huevos',soybeans:'soja',nuts:'frutos de cáscara',peanuts:'cacahuetes','sesame-seeds':'sésamo',fish:'pescado',crustaceans:'crustáceos',molluscs:'moluscos',celery:'apio',mustard:'mostaza',lupin:'altramuces','sulphur-dioxide-and-sulphites':'sulfitos'};
+async function buscarOFF(code){
+ code=String(code).replace(/\D/g,'');
+ if(code.length<8||code.length>14)throw new Error('El código debe tener entre 8 y 14 números.');
+ const ck='off_'+code,c=localStorage.getItem(ck);if(c)return JSON.parse(c);
+ let res;
+ try{res=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'?fields=code,product_name,product_name_es,brands,allergens_tags,nutriments')}
+ catch(e){throw new Error('No se pudo conectar con Open Food Facts. Revisa la conexión.')}
+ if(res.status==404)return null;
+ if(!res.ok)throw new Error(res.status==429||res.status==503?'Open Food Facts está saturado ahora mismo. Prueba en un minuto.':'Open Food Facts devolvió un error ('+res.status+').');
+ const d=await res.json();if(!d.product)return null;
+ const p=d.product,n=p.nutriments||{};
+ const out={code,nombre:p.product_name_es||p.product_name||'',marca:(p.brands||'').split(',')[0].trim(),
+  kcal:n['energy-kcal_100g']!=null?+n['energy-kcal_100g']:null,
+  alerg:(p.allergens_tags||[]).map(t=>{const k=t.replace(/^[a-z]{2}:/,'');return ALERG[k]||k.replace(/-/g,' ')})};
+ localStorage.setItem(ck,JSON.stringify(out));return out;
+}
+async function lanzarBusqueda(){
+ off.loading=true;off.err='';off.res=null;draw();
+ try{const r=await buscarOFF(off.code);
+  if(r){off.res=r;off.nombre=r.nombre;off.q=''}else off.err='Ese producto no está en Open Food Facts. Añádelo a mano.';
+ }catch(e){off.err=e.message}
+ off.loading=false;draw();
+}
+function codigoCard(){
+ const r=off.res;
+ return `<div class="card"><h3>Añadir por código de barras</h3><small>Escribe los números que hay bajo las barras, o escanea con la cámara.</small>
+ <div class="flex"><input id="oc" inputmode="numeric" placeholder="Código, p. ej. 8480000171511" value="${esc(off.code)}"><button class="b" id="ob" style="width:auto;padding:8px 14px">Buscar</button></div>
+ <button class="b sec" id="oscan">📷 Escanear con la cámara (experimental)</button>
+ ${off.loading?'<small>Buscando…</small>':''}${off.err?`<div class="err">${esc(off.err)}</div>`:''}
+ ${r?`<div style="margin-top:8px"><b>${esc(r.marca?r.marca+' · ':'')}${esc(r.nombre||'(sin nombre)')}</b><br><small>${r.kcal!=null?Math.round(r.kcal)+' kcal por 100 g · ':''}${r.alerg.length?'Alérgenos declarados: '+esc(r.alerg.join(', ')):'Sin alérgenos declarados en la base'}.</small><br>
+  <small class="mut">Datos orientativos: comprueba siempre la etiqueta. Datos: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>.</small>
+  <input id="on" value="${esc(off.nombre)}" placeholder="Nombre"><input id="oq" value="${esc(off.q)}" placeholder="Cantidad (opcional), p. ej. 2 kg">
+  <select id="os">${STORES.map(t=>`<option>${t}</option>`).join('')}</select>
+  <button class="b" id="odesp">Añadir a la despensa</button><button class="b sec" id="ocompra">Añadir a la compra</button></div>`:''}</div>`;
+}
+function bindCodigo(reload){
+ const oc=document.getElementById('oc');oc.oninput=()=>{off.code=oc.value};
+ oc.onkeydown=e=>{if(e.key=='Enter'){off.code=oc.value;lanzarBusqueda()}};
+ document.getElementById('ob').onclick=()=>{off.code=oc.value;lanzarBusqueda()};
+ document.getElementById('oscan').onclick=escanear;
+ const on=document.getElementById('on');if(!on)return;
+ const oq=document.getElementById('oq');on.oninput=()=>{off.nombre=on.value};oq.oninput=()=>{off.q=oq.value};
+ const prod=()=>{const nm=on.value.trim();if(!nm){off.err='Escribe un nombre.';draw();return null}return parseIng((oq.value.trim()?oq.value.trim()+' ':'')+nm)};
+ document.getElementById('odesp').onclick=async()=>{const p=prod();if(!p)return;const e=await guardarEnDespensa(p);msg=e?e.message:'Añadido a la despensa: '+p.name+'.';off={code:'',res:null,err:'',loading:false,nombre:'',q:''};reload()};
+ document.getElementById('ocompra').onclick=async()=>{const p=prod();if(!p)return;
+  const ex=compra.find(i=>key(i.name)==key(p.name));
+  if(ex){msg='"'+ex.name+'" ya estaba en la lista de la compra.'}
+  else{const row={household_id:hh.id,name:p.name,store:document.getElementById('os').value};if(!faltaSQL){row.amount=p.amount;row.unit=p.unit}
+   const {error}=await sb.from('shopping_items').insert(row);msg=error?error.message:'Añadido a la compra: '+p.name+'.'}
+  off={code:'',res:null,err:'',loading:false,nombre:'',q:''};reload()};
+}
+function cargaZXing(){
+ return new Promise((ok,ko)=>{if(window.ZXing)return ok();const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('no se pudo cargar el lector de códigos'));document.head.appendChild(sc)});
+}
+async function escanear(){
+ const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column';
+ ov.innerHTML='<video playsinline muted autoplay style="flex:1;min-height:0;width:100%;object-fit:cover"></video><div style="padding:12px;color:#fff;text-align:center">Apunta al código de barras<button class="b sec" id="scx">Cancelar</button></div>';
+ document.body.appendChild(ov);
+ const video=ov.querySelector('video');let stream=null,timer=null,reader=null,done=false;
+ const cerrarScan=()=>{done=true;clearInterval(timer);if(reader){try{reader.reset()}catch(e){}}if(stream)stream.getTracks().forEach(t=>t.stop());ov.remove()};
+ ov.querySelector('#scx').onclick=cerrarScan;
+ const hallado=code=>{if(done)return;cerrarScan();off.code=code;lanzarBusqueda()};
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('este navegador no permite usar la cámara aquí');
+  if('BarcodeDetector' in window){
+   const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});video.srcObject=stream;await video.play();
+   timer=setInterval(async()=>{try{const r=await det.detect(video);if(r.length)hallado(r[0].rawValue)}catch(e){}},300);
+  }else{
+   await cargaZXing();reader=new ZXing.BrowserMultiFormatReader();
+   reader.decodeFromConstraints({video:{facingMode:'environment'}},video,r=>{if(r)hallado(r.getText())});
+  }
+ }catch(e){cerrarScan();off.err='No se pudo abrir la cámara ('+(e.message||e)+'). Escribe el código a mano.';draw()}
+}
+
 /* ---------- Despensa ---------- */
 async function guardarEnDespensa(p){
  const k=key(p.name),ex=despensa.find(d=>key(d.name)==k);
@@ -465,16 +552,35 @@ async function guardarEnDespensa(p){
  const row={household_id:hh.id,name:p.name,amount:p.amount??null,unit:p.unit??null};
  const {data,error}=await sb.from('pantry_items').insert(row).select();if(data)despensa.push(data[0]);return error;
 }
+const HABITUALES=[['Despensa',['arroz','pasta','macarrones','espaguetis','lentejas','garbanzos','alubias','harina','azúcar','sal','aceite de oliva','vinagre','pan rallado','tomate triturado','atún en lata','caldo de verduras']],['Nevera',['huevos','leche','mantequilla','queso','yogures','jamón']],['Verdura y fruta',['cebollas','ajos','patatas','zanahorias','tomates','pimientos','limones','plátanos']],['Congelados',['guisantes','espinacas','verdura congelada']]];
+function parseLista(txt){
+ let t=String(txt).split(/\n|;/).map(x=>x.trim()).filter(Boolean);
+ if(t.length==1&&t[0].includes(','))t=t[0].split(',').map(x=>x.trim()).filter(Boolean);
+ return juntar(t.map(parseIng));
+}
 function drawDespensa(){
  if(faltaSQL)return shell('<div class="card">La despensa estará disponible cuando ejecutes 004_mejoras.sql en Supabase.</div>');
- const faltan=BASICOS.filter(b=>!despensa.some(d=>key(d.name)==key(b)));
+ const tiene=n=>despensa.some(d=>key(d.name)==key(n));
  shell(`<div class="card"><h3>Despensa</h3><small>Lo que tengáis aquí no se añade a la compra al generarla. Al cocinar desde la pestaña Cocinar se descuenta lo que tenga cantidad.</small></div>`+
- (despensa.length?`<div class="card">${despensa.map(d=>`<div class="item" style="grid-template-columns:minmax(0,1fr) 110px 28px"><span>${esc(d.name)}</span><input data-q="${esc(d.id)}" value="${esc(qtyText(d.amount,d.unit))}" placeholder="cantidad" style="margin:0;padding:6px;font-size:15px"><button class="del" data-rm="${esc(d.id)}" title="Quitar">✕</button></div>`).join('')}</div>`:'<div class="card">La despensa está vacía.</div>')+
- `<div class="card"><h3>Añadir</h3><input id="dn" placeholder="Producto, p. ej. 1 kg arroz"><button class="b" id="da">Añadir a la despensa</button><div class="err">${esc(msg)}</div>
- ${faltan.length?`<button class="b sec" id="basicos">Añadir básicos (${esc(faltan.join(', '))})</button>`:''}</div>`);
+ codigoCard()+
+ `<div class="card"><h3>Añadir varios de golpe</h3><small>Una línea por producto, con la cantidad delante si quieres. Puedes dictarlo con el micrófono del teclado del móvil.</small>
+  <textarea id="dl" rows="5" placeholder="1 kg arroz&#10;500 g lentejas&#10;3 latas atún">${esc(listaTxt)}</textarea>
+  ${listaPrev?`<small>Revisa lo que he entendido:</small><ul>${listaPrev.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul><button class="b" id="dsave">Guardar los ${listaPrev.length}</button><button class="b sec" id="dedit">Corregir texto</button>`:'<button class="b sec" id="dr">Revisar lista</button>'}
+  <div class="err">${esc(msg)}</div></div>`+
+ `<div class="card"><h3>Habituales</h3><small>Toca los que tengáis y pulsa Añadir. Los que ya están en la despensa salen en verde.</small>
+  ${HABITUALES.map(([g,xs])=>`<div style="margin-top:8px"><small>${g}</small><br>${xs.map(x=>tiene(x)?`<span class="chip has">✓ ${esc(x)}</span>`:`<button class="chip ${habSel.has(x)?'on':''}" data-hab="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}
+  <button class="b" id="hadd" ${habSel.size?'':'disabled'}>Añadir ${habSel.size} seleccionados</button></div>`+
+ (despensa.length?`<div class="card"><h3>En la despensa (${despensa.length})</h3>${despensa.map(d=>`<div class="item" style="grid-template-columns:minmax(0,1fr) 110px 28px"><span>${esc(d.name)}</span><input data-q="${esc(d.id)}" value="${esc(qtyText(d.amount,d.unit))}" placeholder="cantidad" style="margin:0;padding:6px;font-size:15px"><button class="del" data-rm="${esc(d.id)}" title="Quitar">✕</button></div>`).join('')}</div>`:'<div class="card">La despensa está vacía.</div>')+
+ `<div class="card"><h3>Añadir uno</h3><input id="dn" placeholder="Producto, p. ej. 1 kg arroz"><button class="b" id="da">Añadir a la despensa</button></div>`);
  const reload=async()=>{await loadData();draw()};
+ bindCodigo(reload);
+ const dl=document.getElementById('dl');dl.oninput=()=>{listaTxt=dl.value};
+ const dr=document.getElementById('dr');if(dr)dr.onclick=()=>{listaTxt=dl.value;const l=parseLista(listaTxt);if(!l.length){msg='Escribe al menos un producto.';return draw()}listaPrev=l;msg='';draw()};
+ const de=document.getElementById('dedit');if(de)de.onclick=()=>{listaPrev=null;msg='';draw()};
+ const ds=document.getElementById('dsave');if(ds)ds.onclick=async()=>{ds.disabled=true;let n=0;for(const p of listaPrev){const e=await guardarEnDespensa(p);if(e){msg=e.message;break}n++}listaTxt='';listaPrev=null;if(!msg)msg='Guardados '+n+' productos.';reload()};
+ $m.querySelectorAll('[data-hab]').forEach(b=>b.onclick=()=>{const x=b.dataset.hab;habSel.has(x)?habSel.delete(x):habSel.add(x);draw()});
+ const ha=document.getElementById('hadd');ha.onclick=async()=>{const {error}=await sb.from('pantry_items').insert([...habSel].map(name=>({household_id:hh.id,name})));msg=error?error.message:'';if(!error)habSel.clear();reload()};
  document.getElementById('da').onclick=async()=>{const txt=document.getElementById('dn').value.trim();if(!txt)return;const e=await guardarEnDespensa(parseIng(txt));msg=e?e.message:'';reload()};
- const bs=document.getElementById('basicos');if(bs)bs.onclick=async()=>{const {error}=await sb.from('pantry_items').insert(faltan.map(name=>({household_id:hh.id,name})));msg=error?error.message:'';reload()};
  $m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('pantry_items').delete().eq('id',b.dataset.rm);reload()});
  $m.querySelectorAll('[data-q]').forEach(i=>i.onchange=async()=>{const v=i.value.trim();let q={amount:null,unit:null};
   if(v){const p=parseIng(v+' x');q=p.amount!=null?{amount:p.amount,unit:p.unit}:{amount:null,unit:v}}
@@ -491,26 +597,28 @@ function drawTuppers(){
  tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>${edadDias(t.frozen_on)>60?' <span class="tag c">consumir pronto</span>':''}
   <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
   <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
- `<div class="card"><h3>Apuntar tuppers</h3>
-  <select id="tr"><option value="">Otro plato (escribirlo abajo)</option>${recetas.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
-  <input id="tn" placeholder="Nombre del plato (si no eliges receta)">
-  <input id="tp" type="number" min="1" value="4" inputmode="numeric">
-  <small>Raciones</small>
-  <input id="tf" type="date" value="${hoy}"><small>Fecha en que se congeló</small>
-  <div class="err">${esc(msg)}</div><button class="b" id="tadd">Guardar</button></div>`);
+ `<div class="card"><h3>Alta rápida de tuppers</h3><small>Pon las raciones de cada plato que tengáis y guarda todo de una vez.</small>
+  ${recetas.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}</span><span class="flex step"><button class="b sec" data-mn="${esc(r.id)}" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta[r.id]||0}</b><button class="b sec" data-pl="${esc(r.id)}" aria-label="Más">+</button></span></div>`).join('')}
+  <div class="item" style="grid-template-columns:minmax(0,1fr) auto"><input id="tn" placeholder="Otro plato (nombre)" value="${esc(altaOtro)}" style="margin:0"><span class="flex step"><button class="b sec" data-mn="_otro" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta._otro||0}</b><button class="b sec" data-pl="_otro" aria-label="Más">+</button></span></div>
+  <input id="tf" type="date" value="${esc(altaFecha||hoy)}"><small>Fecha en que se congeló</small>
+  <div class="err">${esc(msg)}</div><button class="b" id="tadd" ${Object.values(alta).some(n=>n>0)?'':'disabled'}>Guardar ${Object.values(alta).reduce((a,n)=>a+n,0)} raciones</button></div>`);
  const reload=async()=>{await loadData();draw()};
  $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.sacar);if(!t)return;
   if(t.portions<=1){await sb.from('tuppers').delete().eq('id',t.id)}else{await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id)}reload()});
  $m.querySelectorAll('[data-mas]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.mas);if(!t)return;await sb.from('tuppers').update({portions:t.portions+1}).eq('id',t.id);reload()});
  $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar este tupper?'))return;await sb.from('tuppers').delete().eq('id',b.dataset.del);reload()});
+ const campos=()=>{altaOtro=document.getElementById('tn').value;altaFecha=document.getElementById('tf').value};
+ $m.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{campos();alta[b.dataset.pl]=(alta[b.dataset.pl]||0)+1;msg='';drawTuppers()});
+ $m.querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{campos();alta[b.dataset.mn]=Math.max(0,(alta[b.dataset.mn]||0)-1);msg='';drawTuppers()});
  document.getElementById('tadd').onclick=async()=>{
-  const rid=document.getElementById('tr').value,rec=recetas.find(x=>x.id==rid);
-  const name=rec?rec.name:document.getElementById('tn').value.trim();
-  const portions=parseInt(document.getElementById('tp').value,10);
-  if(!name){msg='Elige una receta o escribe el nombre del plato.';return draw()}
-  if(!(portions>=1)){msg='Las raciones deben ser 1 o más.';return draw()}
-  const {error}=await sb.from('tuppers').insert({household_id:hh.id,recipe_id:rec?rec.id:null,name,portions,frozen_on:document.getElementById('tf').value||hoy});
-  msg=error?error.message:'';reload()};
+  campos();const fecha=altaFecha||hoy,rows=[];
+  for(const [id,n] of Object.entries(alta)){if(!(n>0))continue;
+   if(id=='_otro'){const nm=altaOtro.trim();if(!nm){msg='Escribe el nombre del otro plato o ponlo a 0.';return drawTuppers()}rows.push({household_id:hh.id,recipe_id:null,name:nm,portions:n,frozen_on:fecha})}
+   else{const r=recetas.find(x=>x.id==id);if(r)rows.push({household_id:hh.id,recipe_id:r.id,name:r.name,portions:n,frozen_on:fecha})}}
+  if(!rows.length)return;
+  const {error}=await sb.from('tuppers').insert(rows);
+  if(error){msg=error.message;return drawTuppers()}
+  alta={};altaOtro='';altaFecha='';msg='';reload()};
 }
 
 /* ---------- Perfil (hogar, invitaciones y estado) ---------- */
