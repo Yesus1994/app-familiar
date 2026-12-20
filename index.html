@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú familiar</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#2b2a28;--mut:#7a746b;--acc:#c2410c;--line:#e7e1d8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px;background:var(--acc);color:#fff;font-weight:700;font-size:18px}
+nav{display:flex;border-bottom:1px solid var(--line);background:var(--card)}
+nav button{flex:1;padding:12px;border:0;background:none;font-size:15px;color:var(--mut)}
+nav button.on{color:var(--acc);border-bottom:3px solid var(--acc);font-weight:700}
+main{padding:12px;max-width:760px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eee;margin:2px 4px 0 0}
+.tag.t{background:#dbeafe}.tag.p{background:#fee2e2}.tag.c{background:#fef3c7}
+h3{margin:0 0 4px;font-size:16px}
+small,.mut{color:var(--mut)}
+select,input,textarea,button.b{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;margin:4px 0}
+button.b{background:var(--acc);color:#fff;border:0;font-weight:700}
+button.b.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+button.del{border:0;background:none;color:#b91c1c;font-size:13px;padding:4px 0}
+.row{display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
+.err{color:#b91c1c;font-size:14px;min-height:18px}
+.code{font-size:22px;letter-spacing:2px;font-weight:700}
+details summary{cursor:pointer;color:var(--acc);font-size:14px}
+</style>
+</head>
+<body>
+<header>🍲 Menú familiar</header>
+<main id="m">Cargando…</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Claves públicas del proyecto (la clave "publishable" está pensada para el navegador;
+// la seguridad la dan las políticas RLS de la base de datos).
+const SUPABASE_URL='https://uajriycrtoopwkrmsmen.supabase.co';
+const SUPABASE_KEY='sb_publishable_hERjWqBq0wIyQ_XSYO0i5A_j2oFIhQk';
+const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const SEED=[
+['Lentejas estofadas',true,null,'lentejas, cebolla, zanahoria, pimiento, ajo, pimentón, laurel, aceite'],
+['Potaje de garbanzos con espinacas',true,null,'garbanzos, espinacas, cebolla, ajo, pimentón, comino, huevo duro'],
+['Alubias blancas con verduras',true,null,'alubias blancas, puerro, zanahoria, patata, pimiento, ajo, laurel'],
+['Cocido madrileño (versión suave)',true,'carne','garbanzos, pollo, ternera para caldo, chorizo, patata, zanahoria, repollo, fideos'],
+['Guiso de patatas con bacalao',true,'pescado','patatas, bacalao desalado, cebolla, pimiento, ajo, pimentón, laurel'],
+['Crema de calabaza',true,null,'calabaza, puerro, patata, zanahoria, caldo de verduras, aceite'],
+['Pollo al ajillo con arroz',false,'carne','muslos de pollo, ajo, vino blanco, arroz, perejil'],
+['Macarrones con tomate y huevo',true,null,'macarrones, tomate triturado, cebolla, huevos']];
+const $m=document.getElementById('m');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb,session=null,hh=null,recetas=[],menu={},vista='menu',f={pescado:true,carne:true},msg='';
+
+function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'')}
+function shell(inner){
+ $m.innerHTML=`<nav style="margin:-12px -12px 12px"><button data-v="menu" class="${vista=='menu'?'on':''}">Menú</button><button data-v="recetas" class="${vista=='recetas'?'on':''}">Recetas</button><button data-v="hogar" class="${vista=='hogar'?'on':''}">Hogar</button></nav>`+inner;
+ $m.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;msg='';draw()});
+}
+async function init(){
+ if(!window.supabase){$m.textContent='No se pudo cargar la librería de Supabase. Revisa la conexión.';return}
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const {data}=await sb.auth.getSession(); session=data.session;
+ sb.auth.onAuthStateChange((_e,s)=>{const had=!!session;session=s;if(!!s!==had)boot()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hh)loadData().then(draw)});
+ boot();
+}
+async function boot(){
+ if(!session){hh=null;return drawLogin()}
+ const {data,error}=await sb.from('household_members').select('household_id, households(id,name,invite_code)').limit(1);
+ if(error){$m.textContent='Error: '+error.message;return}
+ hh=data[0]?data[0].households:null;
+ if(!hh)return drawJoin();
+ await loadData(); draw();
+}
+async function loadData(){
+ const [r,e]=await Promise.all([
+  sb.from('recipes').select('*').order('name'),
+  sb.from('menu_entries').select('*')]);
+ recetas=r.data||[]; menu={};
+ (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
+}
+function drawLogin(){
+ $m.innerHTML=`<div class="card"><h3>Entrar</h3><small>Correo y contraseña (mínimo 6 caracteres).</small>
+ <input id="em" type="email" placeholder="Correo" autocomplete="email"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password">
+ <div class="err" id="er">${esc(msg)}</div><button class="b" id="in">Entrar</button><button class="b sec" id="up">Crear cuenta</button></div>`;
+ const go=async mode=>{
+  const email=document.getElementById('em').value.trim(),password=document.getElementById('pw').value;
+  const res=mode=='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password});
+  if(res.error){msg=res.error.message;drawLogin();return}
+  if(mode=='up'&&!res.data.session){msg='Cuenta creada. Si Supabase pide confirmar el correo, revisa tu bandeja y vuelve a entrar.';drawLogin()}
+ };
+ document.getElementById('in').onclick=()=>go('in');document.getElementById('up').onclick=()=>go('up');
+}
+function drawJoin(){
+ $m.innerHTML=`<div class="card"><h3>Vuestro hogar</h3><small>El primero crea el hogar; la otra persona entra con el código de invitación.</small>
+ <input id="hn" placeholder="Nombre del hogar (p. ej. Casa)"><button class="b" id="cr">Crear hogar</button></div>
+ <div class="card"><h3>Unirme con código</h3><input id="cd" placeholder="Código de invitación"><button class="b sec" id="jn">Unirme</button>
+ <div class="err">${esc(msg)}</div></div><button class="b sec" id="out">Salir</button>`;
+ document.getElementById('cr').onclick=async()=>{const n=document.getElementById('hn').value.trim()||'Casa';const {error}=await sb.rpc('create_household',{p_name:n});msg=error?error.message:'';boot()};
+ document.getElementById('jn').onclick=async()=>{const {error}=await sb.rpc('join_household',{p_code:document.getElementById('cd').value.trim()});msg=error?error.message:'';boot()};
+ document.getElementById('out').onclick=()=>sb.auth.signOut();
+}
+function draw(){
+ if(vista=='menu')return drawMenu();if(vista=='recetas')return drawRecetas();drawHogar();
+}
+function drawMenu(){
+ const opts=sel=>'<option value="">—</option>'+recetas.map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
+ shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+['comida','cena'].map(c=>{
+  const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id);
+  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}">${opts(id)}</select><span>${r?tags(r):''}</span></div>`}).join('')+'</div>').join(''));
+ $m.querySelectorAll('select').forEach(s=>s.onchange=async()=>{
+  const day=+s.dataset.d,meal=s.dataset.c;
+  const q=s.value?sb.from('menu_entries').upsert({household_id:hh.id,day,meal,recipe_id:s.value},{onConflict:'household_id,day,meal'})
+                 :sb.from('menu_entries').delete().eq('household_id',hh.id).eq('day',day).eq('meal',meal);
+  const {error}=await q; if(error)alert(error.message);
+  await loadData();draw()});
+}
+function drawRecetas(){
+ shell(`<div class="card"><b>Mostrar:</b> <label><input type="checkbox" id="fp" ${f.pescado?'checked':''} style="width:auto"> pescado</label> <label><input type="checkbox" id="fc" ${f.carne?'checked':''} style="width:auto"> carne</label></div>`+
+ (recetas.length?'':'<div class="card">No hay recetas todavía.<button class="b" id="seed">Cargar 8 recetas de ejemplo</button></div>')+
+ recetas.filter(r=>(f.pescado||r.kind!='pescado')&&(f.carne||r.kind!='carne')).map(r=>`<div class="card"><h3>${esc(r.name)}</h3>${tags(r)}<details><summary>Ingredientes</summary><p>${esc(r.ingredients)}</p></details><button class="del" data-del="${esc(r.id)}">Eliminar</button></div>`).join('')+
+ `<div class="card"><h3>Añadir receta</h3><input id="an" placeholder="Nombre"><textarea id="ai" placeholder="Ingredientes separados por comas"></textarea>
+ <select id="ak"><option value="">Sin carne ni pescado</option><option value="carne">Lleva carne</option><option value="pescado">Lleva pescado</option></select>
+ <label><input type="checkbox" id="at" checked style="width:auto"> Apta para tupper/congelar</label><div class="err">${esc(msg)}</div><button class="b" id="add">Guardar receta</button></div>`);
+ document.getElementById('fp').onchange=e=>{f.pescado=e.target.checked;drawRecetas()};
+ document.getElementById('fc').onchange=e=>{f.carne=e.target.checked;drawRecetas()};
+ const sd=document.getElementById('seed');
+ if(sd)sd.onclick=async()=>{const {error}=await sb.from('recipes').insert(SEED.map(([name,freezable,kind,ingredients])=>({household_id:hh.id,name,freezable,kind,ingredients})));msg=error?error.message:'';await loadData();draw()};
+ $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar esta receta? También se quitará del menú.'))return;await sb.from('recipes').delete().eq('id',b.dataset.del);await loadData();draw()});
+ document.getElementById('add').onclick=async()=>{
+  const name=document.getElementById('an').value.trim();if(!name)return;
+  const {error}=await sb.from('recipes').insert({household_id:hh.id,name,ingredients:document.getElementById('ai').value.trim(),kind:document.getElementById('ak').value||null,freezable:document.getElementById('at').checked});
+  msg=error?error.message:'';await loadData();draw()};
+}
+function drawHogar(){
+ shell(`<div class="card"><h3>${esc(hh.name)}</h3><small>Código para invitar a otra persona:</small><div class="code">${esc(hh.invite_code)}</div>
+ <small class="mut">Quien tenga este código y una cuenta puede unirse al hogar, así que compártelo solo con quien quieras.</small></div>
+ <div class="card"><small>Sesión: ${esc(session.user.email)}</small><button class="b sec" id="out">Salir</button></div>`);
+ document.getElementById('out').onclick=()=>sb.auth.signOut();
+}
+init();
+</script>
+</body>
+</html>
