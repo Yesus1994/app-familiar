@@ -90,7 +90,7 @@ const BASICOS=['sal','aceite','pimentón','laurel','comino','vinagre'];
 
 const $m=document.getElementById('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb,session=null,hh=null,miembros=0,recetas=[],compra=[],tuppers=[],despensa=[],menu={},vista='menu',f={pescado:true,carne:true},msg='',editId=null,faltaSQL=false;
+let sb,session=null,hh=null,miembros=0,recetas=[],compra=[],tuppers=[],despensa=[],menu={},vista='hoy',faltaRating=false,msg='',editId=null,faltaSQL=false;
 let lote=JSON.parse(localStorage.getItem('lote')||'{}');       // {recipeId: raciones}
 let congelar=JSON.parse(localStorage.getItem('congelar')||'{}'); // {recipeId: raciones a congelar}
 const saveLote=()=>{localStorage.setItem('lote',JSON.stringify(lote));localStorage.setItem('congelar',JSON.stringify(congelar))};
@@ -180,8 +180,8 @@ function startRealtime(){
 }
 function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}liveOn=false}
 
-function tags(r){return (r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
-const TABS=[['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa']];
+function tags(r){return (r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
+const TABS=[['hoy','Hoy'],['menu','Menú'],['cocinar','Cocinar'],['recetas','Recetas'],['compra','Compra'],['tuppers','Tuppers'],['despensa','Despensa']];
 function setChrome(show){document.getElementById('burger').hidden=!show;document.getElementById('perfilbtn').hidden=!show;if(!show)cerrar()}
 function cerrar(){document.body.classList.remove('open')}
 function ir(v){vista=v;msg='';editId=null;cerrar();draw();window.scrollTo(0,0)}
@@ -224,7 +224,7 @@ async function loadData(){
   sb.from('pantry_items').select('*').order('name'),
   sb.from('household_members').select('user_id',{count:'exact',head:true}).eq('household_id',hh.id)]);
  recetas=(r.data||[]).map(x=>Object.assign({servings:4},x)); menu={}; compra=c.data||[]; tuppers=tp.data||[];
- despensa=pa.data||[]; faltaSQL=!!pa.error; miembros=mb.count||0;
+ despensa=pa.data||[]; faltaSQL=!!pa.error; faltaRating=recetas.length>0&&recetas[0].rating===undefined; miembros=mb.count||0;
  (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
  Object.keys(lote).forEach(id=>{if(!recetas.some(x=>x.id==id)){delete lote[id];delete congelar[id]}});
 }
@@ -256,15 +256,15 @@ async function drawJoin(){
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- const v={menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil}[vista];
- (v||drawMenu)();
+ const v={hoy:drawHoy,menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil}[vista];
+ (v||drawHoy)();
 }
 
 /* ---------- Menú ---------- */
 function drawMenu(){
  const opts=sel=>'<option value="">—</option>'+recetas.map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
  shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+
- (Object.keys(menu).length?'<div class="card"><button class="b sec" id="tolote">Preparar batch cooking con este menú</button></div>':'')+
+ `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍.</small><div class="err ok">${esc(msg)}</div></div>`+
  DIAS.map((d,i)=>`<div class="card"><h3>${d}</h3>`+['comida','cena'].map(c=>{
   const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id);
   return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`}).join('')+'</div>').join(''));
@@ -274,8 +274,57 @@ function drawMenu(){
                  :sb.from('menu_entries').delete().eq('household_id',hh.id).eq('day',day).eq('meal',meal);
   const {error}=await q; if(error)alert(error.message);
   s.blur();await loadData();draw()});
+ document.getElementById('prop').onclick=()=>proponerMenu(false);
+ const rh=document.getElementById('rehacer');if(rh)rh.onclick=()=>{if(confirm('Se borrará el menú actual y se propondrá uno nuevo. ¿Seguir?'))proponerMenu(true)};
  const tl=document.getElementById('tolote');
  if(tl)tl.onclick=()=>{lote={};congelar={};new Set(Object.values(menu)).forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();vista='cocinar';msg='';draw()};
+}
+
+/* ---------- Menos pensar: propuesta de menú y pantalla de hoy ---------- */
+const MAX_CARNE=4, DIAS_ANTIGUO=60;
+function edadDias(d){const hoy=new Date().toLocaleDateString('sv');return Math.round((new Date(hoy+'T00:00:00')-new Date(d+'T00:00:00'))/864e5)}
+async function proponerMenu(todo){
+ const cands=recetas.filter(r=>r.kind!='pescado'&&!(r.rating<0));
+ if(!cands.length){msg='No hay recetas que proponer (se excluyen las de pescado y las marcadas con 👎).';return draw()}
+ const cur=todo?{}:Object.assign({},menu),cnt={};let carnes=0;
+ Object.values(cur).forEach(id=>{cnt[id]=(cnt[id]||0)+1;const r=recetas.find(x=>x.id==id);if(r&&r.kind=='carne')carnes++});
+ const rows=[];let prev=null;
+ for(let d=0;d<7;d++)for(const c of ['comida','cena']){
+  const k=d+'|'+c;
+  if(cur[k]){prev=cur[k];continue}
+  let pool=cands.filter(r=>(cnt[r.id]||0)<2&&r.id!=prev&&!(r.kind=='carne'&&carnes>=MAX_CARNE));
+  if(!pool.length)pool=cands.filter(r=>r.id!=prev&&!(r.kind=='carne'&&carnes>=MAX_CARNE));
+  if(!pool.length)pool=cands.filter(r=>r.id!=prev);
+  if(!pool.length)pool=cands;
+  const w=pool.map(r=>(r.rating>0?3:1)*((cnt[r.id]||0)==0?3:1));
+  let x=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<pool.length-1&&(x-=w[i])>0)i++;
+  const r=pool[i];cur[k]=r.id;cnt[r.id]=(cnt[r.id]||0)+1;if(r.kind=='carne')carnes++;prev=r.id;
+  rows.push({household_id:hh.id,day:d,meal:c,recipe_id:r.id});
+ }
+ if(!rows.length){msg='El menú ya está completo.';return draw()}
+ if(todo){const {error}=await sb.from('menu_entries').delete().eq('household_id',hh.id);if(error){msg=error.message;return draw()}}
+ const {error}=await sb.from('menu_entries').upsert(rows,{onConflict:'household_id,day,meal'});
+ msg=error?error.message:'Menú propuesto ('+rows.length+' huecos). Cámbialo a tu gusto con los desplegables.';
+ await loadData();vista='menu';draw();
+}
+function drawHoy(){
+ const hoy=(new Date().getDay()+6)%7,man=(hoy+1)%7;
+ const rac=r=>tuppers.filter(t=>t.recipe_id==r.id).reduce((a,t)=>a+t.portions,0);
+ const plan=d=>['comida','cena'].map(c=>({c,r:recetas.find(x=>x.id==menu[d+'|'+c])}));
+ const fila=({c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${rac(r)?`<br><span class="tag t">❄ ${rac(r)} ${rac(r)==1?'ración':'raciones'} en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 ración</button>`:''}</span></div>`
+   :`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span class="mut">Sin plan</span></div>`;
+ const manana=plan(man).filter(x=>x.r&&rac(x.r));
+ const viejos=tuppers.filter(t=>edadDias(t.frozen_on)>DIAS_ANTIGUO);
+ shell(`<div class="card"><h3>Hoy, ${DIAS[hoy].toLowerCase()}</h3>${plan(hoy).map(fila).join('')}${Object.keys(menu).length?'':'<div style="margin-top:8px"><small>Aún no hay menú esta semana.</small><button class="b" id="prop">Proponer menú de la semana</button></div>'}</div>`+
+ (manana.length?`<div class="card warn"><h3>Para mañana</h3><small>Saca de congelar esta noche:</small><ul>${manana.map(x=>`<li>${esc(x.r.name)} <small>(${x.c})</small></li>`).join('')}</ul></div>`:'')+
+ `<div class="card"><h3>Mañana, ${DIAS[man].toLowerCase()}</h3>${plan(man).map(fila).join('')}</div>`+
+ (viejos.length?`<div class="card"><h3>Tuppers para consumir pronto</h3><small>Llevan más de ${DIAS_ANTIGUO} días congelados (criterio orientativo mío, no una norma sanitaria).</small><ul>${viejos.map(t=>`<li>${esc(t.name)} · ${t.portions} rac. · hace ${edadDias(t.frozen_on)} días</li>`).join('')}</ul></div>`:'')+
+ `<div class="card"><small>Congelador: ${tuppers.reduce((a,t)=>a+t.portions,0)} raciones. ${msg?esc(msg):''}</small></div>`);
+ const pr=document.getElementById('prop');if(pr)pr.onclick=()=>proponerMenu(false);
+ $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{
+  const t=tuppers.filter(x=>x.recipe_id==b.dataset.sacar&&x.portions>0).sort((a,b2)=>a.frozen_on<b2.frozen_on?-1:1)[0];if(!t)return;
+  if(t.portions<=1)await sb.from('tuppers').delete().eq('id',t.id);else await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id);
+  await loadData();draw()});
 }
 
 /* ---------- Cocinar (batch cooking) ---------- */
@@ -349,20 +398,18 @@ function drawRecetas(){
  const nombres=new Set(recetas.map(r=>key(r.name)));
  const nuevas=EXTRA.filter(x=>!nombres.has(key(x[0])));
  const ed=editId?recetas.find(r=>r.id==editId):null;
- shell(`<div class="card"><b>Mostrar:</b> <label><input type="checkbox" id="fp" ${f.pescado?'checked':''}> pescado</label> &nbsp; <label><input type="checkbox" id="fc" ${f.carne?'checked':''}> carne</label></div>`+
+ shell((recetas.length&&faltaRating?'<div class="card warn"><small>Para valorar recetas con 👍 y 👎, ejecuta 005_valoraciones.sql en Supabase.</small></div>':'')+
  (recetas.length?'':'<div class="card">No hay recetas todavía.<button class="b" id="seed">Cargar 8 recetas de ejemplo</button></div>')+
  (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} recetas nuevas de cuchara</b> listas para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
- recetas.filter(r=>(f.pescado||r.kind!='pescado')&&(f.carne||r.kind!='carne')).map(r=>`<div class="card"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
+ recetas.map(r=>`<div class="card"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
   <details><summary>Ingredientes</summary><ul>${ingredientes(r).map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul></details>
-  <div class="flex" style="justify-content:space-between"><button class="del" style="color:var(--acc)" data-ed="${esc(r.id)}">Editar</button><button class="del" data-del="${esc(r.id)}">Eliminar</button></div></div>`).join('')+
+  <div class="flex" style="justify-content:space-between">${faltaRating?'':`<span class="flex"><button class="del" style="color:inherit;font-size:22px;opacity:${r.rating>0?1:.35}" data-rate="${esc(r.id)}" data-v="1" aria-label="Me gusta">👍</button><button class="del" style="color:inherit;font-size:22px;opacity:${r.rating<0?1:.35}" data-rate="${esc(r.id)}" data-v="-1" aria-label="No me gusta">👎</button></span>`}<button class="del" style="color:var(--acc)" data-ed="${esc(r.id)}">Editar</button><button class="del" data-del="${esc(r.id)}">Eliminar</button></div></div>`).join('')+
  `<div class="card" id="form"><h3>${ed?'Editar receta':'Añadir receta'}</h3><input id="an" placeholder="Nombre" value="${esc(ed?ed.name:'')}">
  <textarea id="ai" rows="3" placeholder="Ingredientes separados por comas, con cantidad delante si quieres: 300 g lentejas, 1 cebolla, 2 dientes ajo">${esc(ed?ed.ingredients:'')}</textarea>
  ${faltaSQL?'':`<div class="flex"><input id="as" class="num" type="number" min="1" inputmode="numeric" value="${ed?ed.servings||4:4}"><small>raciones</small><input id="am" class="num" type="number" min="1" inputmode="numeric" value="${ed&&ed.minutes?ed.minutes:''}" placeholder="?"><small>minutos</small></div>`}
  <select id="ak"><option value="">Sin carne ni pescado</option><option value="carne" ${ed&&ed.kind=='carne'?'selected':''}>Lleva carne</option><option value="pescado" ${ed&&ed.kind=='pescado'?'selected':''}>Lleva pescado</option></select>
  <label><input type="checkbox" id="at" ${!ed||ed.freezable?'checked':''}> Apta para tupper/congelar</label><div class="err">${esc(msg)}</div>
  <button class="b" id="add">${ed?'Guardar cambios':'Guardar receta'}</button>${ed?'<button class="b sec" id="cancel">Cancelar</button>':''}</div>`);
- document.getElementById('fp').onchange=e=>{f.pescado=e.target.checked;drawRecetas()};
- document.getElementById('fc').onchange=e=>{f.carne=e.target.checked;drawRecetas()};
  const toRow=([name,freezable,kind,minutes,ingredients])=>faltaSQL?{household_id:hh.id,name,freezable,kind,ingredients}:{household_id:hh.id,name,freezable,kind,minutes,ingredients,servings:4};
  const sd=document.getElementById('seed');
  if(sd)sd.onclick=async()=>{const {error}=await sb.from('recipes').insert(SEED.map(toRow));msg=error?error.message:'';await loadData();draw()};
@@ -370,6 +417,7 @@ function drawRecetas(){
  if(ex)ex.onclick=async()=>{const {error}=await sb.from('recipes').insert(nuevas.map(toRow));msg=error?error.message:'';await loadData();draw()};
  $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar esta receta? También se quitará del menú.'))return;await sb.from('recipes').delete().eq('id',b.dataset.del);await loadData();draw()});
  $m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{editId=b.dataset.ed;msg='';draw();document.getElementById('form').scrollIntoView()});
+ $m.querySelectorAll('[data-rate]').forEach(b=>b.onclick=async()=>{const r=recetas.find(x=>x.id==b.dataset.rate);if(!r)return;const v=+b.dataset.v;await sb.from('recipes').update({rating:r.rating==v?0:v}).eq('id',r.id);await loadData();draw()});
  const cn=document.getElementById('cancel');if(cn)cn.onclick=()=>{editId=null;msg='';draw()};
  document.getElementById('add').onclick=async()=>{
   const name=document.getElementById('an').value.trim();if(!name){msg='Escribe el nombre de la receta.';return draw()}
@@ -440,7 +488,7 @@ function drawTuppers(){
  const total=tuppers.reduce((a,t)=>a+t.portions,0);
  shell(`<div class="card"><h3>Congelador</h3><b>${total}</b> raciones en <b>${tuppers.length}</b> tuppers.<br><small>Los tuppers se crean solos al terminar en la pestaña Cocinar, o puedes apuntarlos abajo.</small></div>`+
  (tuppers.length?'':'<div class="card">No hay tuppers apuntados todavía.</div>')+
- tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>
+ tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>${edadDias(t.frozen_on)>60?' <span class="tag c">consumir pronto</span>':''}
   <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
   <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
  `<div class="card"><h3>Apuntar tuppers</h3>
