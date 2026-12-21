@@ -395,7 +395,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingDraw&&!teclea
 function startRealtime(){
  if(rtCh||!hh)return;
  rtCh=sb.channel('hogar-'+hh.id);
- ['recipes','menu_entries','shopping_items','tuppers','pantry_items'].forEach(t=>
+ ['recipes','menu_entries','shopping_items','tuppers','pantry_items'].concat(faltaPedidos?[]:['pedidos']).forEach(t=>
   rtCh.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(rtTimer);rtTimer=setTimeout(async()=>{await loadData();safeDraw()},500)}));
  rtCh.subscribe(st=>{const on=st=='SUBSCRIBED';if(on!==liveOn){liveOn=on;if(vista=='perfil'&&!tecleando())draw()}});
 }
@@ -403,10 +403,10 @@ function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}liveOn=false}
 
 function tags(r){return (r.course=='salsa'?'<span class="tag">salsa</span>':r.course=='postre'?'<span class="tag">postre</span>':'')+(salsaDe(r)?`<span class="tag">+ ${esc(salsaDe(r).name)}</span>`:'')+(r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
 const TABS=[['hoy','🏠','Hoy'],['menu','📅','Menú'],['compra','🛒','Compra'],['cocinar','🍳','Cocinar'],['mas','⋯','Más']];
-const TITULOS={hoy:'🏠 Hoy',menu:'📅 Menú semanal',compra:'🛒 Compra',cocinar:'🍳 Cocinar',mas:'⋯ Más',recetas:'📖 Recetas',tuppers:'❄ Congelador',despensa:'🧺 Despensa',perfil:'👤 Perfil y hogar'};
+const TITULOS={hoy:'🏠 Hoy',menu:'📅 Menú semanal',compra:'🛒 Compra',cocinar:'🍳 Cocinar',mas:'⋯ Más',recetas:'📖 Recetas',tuppers:'❄ Congelador',despensa:'🧺 Despensa',perfil:'👤 Perfil y hogar',receta:'🎲 Receta sorpresa'};
 const AYUDA={hoy:'Lo que toca comer hoy y mañana.',menu:'Pulsa «Proponer menú», cambia lo que no te guste y luego ve a Compra.',compra:'Marca cada producto según lo metas en el carro.',cocinar:'Elige qué cocinar en tu día de batch cooking: te da la compra, el orden y crea los tuppers.',recetas:'Vuestro recetario. Toca «Ingredientes» para ver qué lleva cada una.',tuppers:'Raciones congeladas. Pulsa «Sacar 1 ración» cuando te comas una.',despensa:'Lo que ya tenéis en casa: no se añade a la lista de la compra.'};
 const SUBDE_MAS=['recetas','tuppers','despensa','perfil','mas'];
-let busq='';
+let busq='',abrirElegir=false,abrirHab=false,pedidos=[],faltaPedidos=false,recSel=null;
 function nrm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function aplicarBusq(){const i=document.getElementById('bq');if(!i)return;i.value=busq;const q=nrm(busq.trim());$m.querySelectorAll('[data-n]').forEach(e=>{e.style.display=!q||e.dataset.n.includes(q)?'':'none'})}
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='bq'){busq=e.target.value;aplicarBusq()}});
@@ -425,7 +425,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrar()});
 function shell(inner){
  setChrome(true);
  const d=document.getElementById('drawer');
- const act=SUBDE_MAS.includes(vista)?'mas':vista,tb=document.getElementById('tabbar');
+ const act=SUBDE_MAS.includes(vista)?'mas':vista=='receta'?'cocinar':vista,tb=document.getElementById('tabbar');
  tb.innerHTML=TABS.map(([v,ic,t])=>`<button data-v="${v}" class="${act==v?'on':''}"><span>${ic}</span>${t}</button>`).join('');
  tb.querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
  document.querySelector('header .ttl').textContent=TITULOS[vista]||'🍲 Menú familiar';
@@ -451,14 +451,16 @@ async function boot(){
  await loadData(); startRealtime(); draw();
 }
 async function loadData(){
- const [r,e,c,tp,pa,mb,cs]=await Promise.all([
+ const [r,e,c,tp,pa,mb,cs,pd]=await Promise.all([
   sb.from('recipes').select('*').order('name'),
   sb.from('menu_entries').select('*'),
   sb.from('shopping_items').select('*').order('created_at'),
   sb.from('tuppers').select('*').order('frozen_on'),
   sb.from('pantry_items').select('*').order('name'),
   sb.from('household_members').select('user_id',{count:'exact',head:true}).eq('household_id',hh.id),
-  sb.from('recipes').select('course').limit(1)]);
+  sb.from('recipes').select('course').limit(1),
+  sb.from('pedidos').select('*')]);
+ faltaPedidos=!!pd.error;pedidos=pd.error?[]:(pd.data||[]);
  recetas=(r.data||[]).map(x=>Object.assign({servings:4},x)); menu={}; compra=c.data||[]; tuppers=tp.data||[];
  despensa=pa.data||[]; faltaSQL=!!pa.error; faltaRating=recetas.length>0&&recetas[0].rating===undefined; miembros=mb.count||0; faltaCourse=!!cs.error;
  (e.data||[]).forEach(x=>{menu[x.day+'|'+x.meal]=x.recipe_id});
@@ -492,7 +494,7 @@ async function drawJoin(){
  document.getElementById('out').onclick=()=>sb.auth.signOut();
 }
 function draw(){
- const v={hoy:drawHoy,menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil,mas:drawMas}[vista];
+ const v={hoy:drawHoy,menu:drawMenu,cocinar:drawCocinar,recetas:drawRecetas,compra:drawCompra,tuppers:drawTuppers,despensa:drawDespensa,perfil:drawPerfil,mas:drawMas,receta:drawReceta}[vista];
  (v||drawHoy)();
 }
 
@@ -501,7 +503,7 @@ function drawMenu(){
  const opts=(sel,c)=>'<option value="">—</option>'+recetas.filter(r=>c=='postre'?r.course=='postre':esPlato(r)).map(r=>`<option value="${esc(r.id)}" ${sel==r.id?'selected':''}>${esc(r.name)}</option>`).join('');
  shell((recetas.length?'':'<div class="card">Aún no hay recetas. Ve a la pestaña Recetas.</div>')+
  (faltaCourse?'<div class="card warn"><small>Para tener salsa y postre del día, ejecuta 006_platos_salsas_postres.sql en Supabase (SQL Editor).</small></div>':'')+
- `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<details><summary>¿Cómo elige las recetas?</summary><small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍. Si hay postres, añade uno para cada día.</small></details><div class="err ok">${esc(msg)}</div></div>`+
+ `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="limpiar">🧹 Limpiar menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<details><summary>¿Cómo elige las recetas?</summary><small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍. Si hay postres, añade uno para cada día.</small></details><div class="err ok">${esc(msg)}</div></div>`+
  DIAS.map((d,i)=>`<div class="card${i==(new Date().getDay()+6)%7?' hoy':''}"><h3>${d}${i==(new Date().getDay()+6)%7?' <span class="tag c">hoy</span>':''}</h3>`+comidas().map(c=>{
   const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id),sa=c!='postre'&&salsaDe(r);
   return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id,c)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`+(sa?`<div style="margin:-2px 0 8px 0"><small>+ ${esc(sa.name)}</small></div>`:'')}).join('')+'</div>').join(''));
@@ -513,6 +515,11 @@ function drawMenu(){
   s.blur();await loadData();draw()});
  document.getElementById('prop').onclick=()=>proponerMenu(false);
  const rh=document.getElementById('rehacer');if(rh)rh.onclick=()=>{if(confirm('Se borrará el menú actual y se propondrá uno nuevo. ¿Seguir?'))proponerMenu(true)};
+ const lm=document.getElementById('limpiar');
+ if(lm)lm.onclick=async()=>{if(!confirm('Se vaciará todo el menú de la semana (y los «me lo pido»). Las recetas, tuppers, compra y despensa no se tocan. ¿Seguir?'))return;
+  const r1=await sb.from('menu_entries').delete().eq('household_id',hh.id);if(r1.error){alert(r1.error.message);return}
+  if(!faltaPedidos)await sb.from('pedidos').delete().eq('household_id',hh.id);
+  msg='Menú vaciado.';await loadData();draw()};
  const tl=document.getElementById('tolote');
  if(tl)tl.onclick=()=>{lote={};congelar={};idsDelMenu().forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();vista='cocinar';msg='';draw()};
 }
@@ -554,22 +561,49 @@ async function proponerMenu(todo){
 function drawHoy(){
  const hoy=(new Date().getDay()+6)%7,man=(hoy+1)%7;
  const rac=r=>tuppers.filter(t=>t.recipe_id==r.id).reduce((a,t)=>a+t.portions,0);
- const plan=d=>comidas().map(c=>({c,r:recetas.find(x=>x.id==menu[d+'|'+c])}));
- const fila=({c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${salsaDe(r)?`<br><small>+ ${esc(salsaDe(r).name)}</small>`:''}${rac(r)?`<br><span class="tag t">❄ ${rac(r)} ${rac(r)==1?'ración':'raciones'} en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 ración</button>`:''}</span></div>`
+ const plan=d=>comidas().map(c=>({d,c,r:recetas.find(x=>x.id==menu[d+'|'+c])}));
+ const yo=session.user.id,quien=k=>pedidos.filter(p=>p.day+'|'+p.meal==k);
+ const pido=(d,c)=>{if(faltaPedidos)return '';const L=quien(d+'|'+c),mio=L.some(p=>p.user_id==yo),otros=L.filter(p=>p.user_id!=yo).map(p=>esc(p.nombre||'Alguien'));return `<br><button class="chip ${mio?'on':''}" data-pido="${d}|${c}">🙋 ${mio?'Me lo pido ✓':'Me lo pido'}</button>${otros.length?` <small>🙋 ${otros.join(', ')} también</small>`:''}`};
+ const fila=({d,c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${salsaDe(r)?`<br><small>+ ${esc(salsaDe(r).name)}</small>`:''}${rac(r)?`<br><span class="tag t">❄ ${rac(r)} ${rac(r)==1?'ración':'raciones'} de «${esc(r.name)}» en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 ración</button>`:''}${pido(d,c)}</span></div>`
    :`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span class="mut">Sin plan</span></div>`;
  const manana=plan(man).filter(x=>x.r&&rac(x.r));
  const viejos=tuppers.filter(t=>edadDias(t.frozen_on)>DIAS_ANTIGUO);
- shell(`<div class="card hero"><h3>Hoy, ${DIAS[hoy].toLowerCase()}</h3>${plan(hoy).map(fila).join('')}${Object.keys(menu).length?'':'<div style="margin-top:8px"><small>Aún no hay menú esta semana.</small><button class="b" id="prop">Proponer menú de la semana</button></div>'}</div>`+
+ shell((faltaPedidos&&Object.keys(menu).length?'<div class="card warn"><small>Para usar «Me lo pido», ejecuta 007_me_lo_pido.sql en Supabase (SQL Editor).</small></div>':'')+`<div class="card hero"><h3>Hoy, ${DIAS[hoy].toLowerCase()}</h3>${plan(hoy).map(fila).join('')}${Object.keys(menu).length?'':'<div style="margin-top:8px"><small>Aún no hay menú esta semana.</small><button class="b" id="prop">Proponer menú de la semana</button></div>'}</div>`+
  (manana.length?`<div class="card warn"><h3>Para mañana</h3><small>Saca de congelar esta noche:</small><ul>${manana.map(x=>`<li>${esc(x.r.name)} <small>(${x.c})</small></li>`).join('')}</ul></div>`:'')+
  `<div class="card"><h3>Mañana, ${DIAS[man].toLowerCase()}</h3>${plan(man).map(fila).join('')}</div>`+
  (viejos.length?`<div class="card"><h3>Tuppers para consumir pronto</h3><small>Llevan más de ${DIAS_ANTIGUO} días congelados (criterio orientativo mío, no una norma sanitaria).</small><ul>${viejos.map(t=>`<li>${esc(t.name)} · ${t.portions} rac. · hace ${edadDias(t.frozen_on)} días</li>`).join('')}</ul></div>`:'')+
  `<div class="card"><div class="flex"><button class="b sec" data-go="compra">🛒 Ver la compra</button><button class="b sec" data-go="menu">📅 Ver el menú</button></div></div><div class="card"><small>Congelador: ${tuppers.reduce((a,t)=>a+t.portions,0)} raciones. ${msg?esc(msg):''}</small></div>`);
  const pr=document.getElementById('prop');if(pr)pr.onclick=()=>proponerMenu(false);
  $m.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>ir(x.dataset.go));
+ $m.querySelectorAll('[data-pido]').forEach(b=>b.onclick=async()=>{
+  const [d,c]=b.dataset.pido.split('|'),mio=pedidos.some(p=>p.day+'|'+p.meal==b.dataset.pido&&p.user_id==yo);
+  const nom=(session.user.email||'').split('@')[0],nombre=nom?nom.charAt(0).toUpperCase()+nom.slice(1):'';
+  const {error}=mio?await sb.from('pedidos').delete().eq('household_id',hh.id).eq('day',+d).eq('meal',c).eq('user_id',yo)
+   :await sb.from('pedidos').upsert({household_id:hh.id,day:+d,meal:c,nombre},{onConflict:'household_id,day,meal,user_id'});
+  if(error)alert(error.message);await loadData();draw()});
  $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{
   const t=tuppers.filter(x=>x.recipe_id==b.dataset.sacar&&x.portions>0).sort((a,b2)=>a.frozen_on<b2.frozen_on?-1:1)[0];if(!t)return;
   if(t.portions<=1)await sb.from('tuppers').delete().eq('id',t.id);else await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id);
   await loadData();draw()});
+}
+
+/* ---------- Cocina aleatoria ---------- */
+function azar(){
+ const c=recetas.filter(r=>esPlato(r)&&r.kind!='pescado'&&!(r.rating<0)&&r.id!=recSel);
+ if(!c.length){msg='No hay recetas que proponer.';return draw()}
+ recSel=c[Math.floor(Math.random()*c.length)].id;msg='';ir('receta');
+}
+function drawReceta(){
+ const r=recetas.find(x=>x.id==recSel);
+ if(!r)return ir('cocinar');
+ shell(`<div class="card hero"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
+  <h3 style="margin-top:10px;color:var(--ink);font-size:16px">Ingredientes</h3><ul>${ingredientes(r).map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul></div>
+  <div class="card"><button class="b" id="acocinar">🍳 A cocinar</button><button class="b sec" id="acompra">🛒 Añadir a la lista de la compra</button><div class="err ok">${esc(msg)}</div>
+  <button class="b sec" id="otra">🎲 Otra receta</button><button class="b sec" id="volver">← Volver a Cocinar</button></div>`);
+ document.getElementById('acocinar').onclick=()=>{lote[r.id]=r.servings||4;delete congelar[r.id];saveLote();abrirElegir=false;ir('cocinar')};
+ document.getElementById('acompra').onclick=async()=>{msg=await anadirACompra(juntar(ingredientes(r)));draw()};
+ document.getElementById('otra').onclick=()=>azar();
+ document.getElementById('volver').onclick=()=>ir('cocinar');
 }
 
 /* ---------- Cocinar (batch cooking) ---------- */
@@ -580,12 +614,17 @@ function drawCocinar(){
  const orden=[...sel].sort((a,b)=>(b.minutes||0)-(a.minutes||0));
  const maxMin=Math.max(0,...sel.map(r=>r.minutes||0));
  const congDef=r=>congelar[r.id]!=null?congelar[r.id]:(r.freezable?lote[r.id]:0);
- shell(`<div class="card"><h3>1. ¿Qué vais a cocinar?</h3><small>Marca las recetas y cuántas raciones quieres de cada una. Las cantidades se ajustan solas.</small>
-  ${Object.keys(menu).length?'<button class="b sec" id="frommenu">Usar las recetas del menú</button>':''}
-  <input id="bq" type="search" placeholder="🔎 Buscar receta…">
-  ${recetas.map(r=>`<div class="item" data-n="${esc(nrm(r.name))}" style="grid-template-columns:26px minmax(0,1fr) auto"><input type="checkbox" data-pick="${esc(r.id)}" ${lote[r.id]?'checked':''}>
+ const fila=(lista,on)=>lista.map(r=>`<div class="item" ${on?'':`data-n="${esc(nrm(r.name))}"`} style="grid-template-columns:26px minmax(0,1fr) auto"><input type="checkbox" data-pick="${esc(r.id)}" ${on?'checked':''}>
    <span>${esc(r.name)} <small>${r.minutes?r.minutes+' min':''}</small></span>
-   ${lote[r.id]?`<span class="flex"><input class="num" type="number" min="1" inputmode="numeric" data-rac="${esc(r.id)}" value="${lote[r.id]}"><small>rac.</small></span>`:'<span></span>'}</div>`).join('')}
+   ${on?`<span class="flex"><input class="num" type="number" min="1" inputmode="numeric" data-rac="${esc(r.id)}" value="${lote[r.id]}"><small>rac.</small></span>`:'<span></span>'}</div>`).join('');
+ shell(`<div class="card"><button class="b" id="azar">🎲 Cocina aleatoria</button><button class="b sec" id="vertodas">📖 Ver todas las recetas</button><small>Aleatoria: te enseña un plato al azar (sin pescado ni los marcados con 👎).</small></div>
+ <div class="card"><h3>1. ¿Qué vais a cocinar?</h3><small>Marca las recetas y cuántas raciones quieres de cada una. Las cantidades se ajustan solas.</small>
+  ${Object.keys(menu).length?'<button class="b sec" id="frommenu">Usar las recetas del menú</button>':''}
+  ${sel.length?'':'<p class="mut">Todavía no habéis elegido ningún plato.</p>'}
+  ${fila(sel,true)}
+  <details id="elegir" ${abrirElegir||!sel.length?'open':''} style="margin-top:8px"><summary><b>➕ Elegir ${sel.length?'otros':''} platos</b></summary>
+  <input id="bq" type="search" placeholder="🔎 Buscar receta…">
+  ${fila(recetas.filter(r=>!lote[r.id]),false)}</details>
   </div>`+
  (sel.length?`<div class="card"><h3>2. Lo que necesitáis</h3><small>Suma de todas las recetas elegidas.</small><ul>${necesarios.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span> ${enDesp.has(p.k)?'<span class="tag g">en despensa</span>':enCompra.has(p.k)?'<span class="tag">ya en la lista</span>':''}</li>`).join('')}</ul>
   <button class="b" id="tocompra">Añadir lo que falta a la compra</button><div class="err ok">${esc(msg)}</div></div>
@@ -595,6 +634,9 @@ function drawCocinar(){
   ${sel.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}${r.freezable?'':' <small>(no congela bien)</small>'}</span><span class="flex"><input class="num" type="number" min="0" inputmode="numeric" data-cong="${esc(r.id)}" value="${congDef(r)}"><small>rac.</small></span></div>`).join('')}
   <button class="b" id="hecho">Ya está cocinado: crear tuppers</button></div>`
  :'<div class="card mut">Elige al menos una receta para ver la compra, el orden y crear los tuppers.</div>'));
+ document.getElementById('azar').onclick=()=>azar();
+ document.getElementById('vertodas').onclick=()=>{abrirElegir=true;draw();const e=document.getElementById('elegir');if(e)e.scrollIntoView()};
+ const el=document.getElementById('elegir');if(el)el.ontoggle=()=>{abrirElegir=el.open};
  const fm=document.getElementById('frommenu');
  if(fm)fm.onclick=()=>{lote={};congelar={};idsDelMenu().forEach(id=>{const r=recetas.find(x=>x.id==id);if(r)lote[id]=r.servings||4});saveLote();msg='';draw()};
  $m.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{const r=recetas.find(x=>x.id==c.dataset.pick);if(c.checked)lote[r.id]=r.servings||4;else{delete lote[r.id];delete congelar[r.id]}saveLote();msg='';draw()});
@@ -806,17 +848,17 @@ function parseLista(txt){
 function drawDespensa(){
  if(faltaSQL)return shell('<div class="card">La despensa estará disponible cuando ejecutes 004_mejoras.sql en Supabase.</div>');
  const tiene=n=>despensa.some(d=>key(d.name)==key(n));
- shell(`<div class="card"><h3>Despensa</h3><small>Lo que tengáis aquí no se añade a la compra al generarla. Al cocinar desde la pestaña Cocinar se descuenta lo que tenga cantidad.</small></div>`+
- codigoCard()+
- `<details class="card" ${listaTxt||listaPrev?'open':''}><summary><b>➕ Añadir varios de golpe</b></summary><small>Una línea por producto, con la cantidad delante si quieres. Puedes dictarlo con el micrófono del teclado del móvil.</small>
+ shell(`<div class="card"><h3>Añadir un producto</h3><input id="dn" placeholder="Producto, p. ej. 1 kg arroz"><button class="b" id="da">Añadir a la despensa</button><div class="err ok">${listaTxt||listaPrev?'':esc(msg)}</div></div>`+
+ (despensa.length?`<div class="card"><h3>En la despensa (${despensa.length})</h3>${despensa.map(d=>`<div class="item" style="grid-template-columns:minmax(0,1fr) 110px 28px"><span>${esc(d.name)}</span><input data-q="${esc(d.id)}" value="${esc(qtyText(d.amount,d.unit))}" placeholder="cantidad" style="margin:0;padding:6px;font-size:15px"><button class="del" data-rm="${esc(d.id)}" title="Quitar">✕</button></div>`).join('')}</div>`:'<div class="card mut">La despensa está vacía. Añade productos arriba, de golpe o marcando los habituales.</div>')+
+`<details class="card" ${listaTxt||listaPrev?'open':''}><summary><b>➕ Añadir varios de golpe</b></summary><small>Una línea por producto, con la cantidad delante si quieres. Puedes dictarlo con el micrófono del teclado del móvil.</small>
   <textarea id="dl" rows="5" placeholder="1 kg arroz&#10;500 g lentejas&#10;3 latas atún">${esc(listaTxt)}</textarea>
   ${listaPrev?`<small>Revisa lo que he entendido:</small><ul>${listaPrev.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span></li>`).join('')}</ul><button class="b" id="dsave">Guardar los ${listaPrev.length}</button><button class="b sec" id="dedit">Corregir texto</button>`:'<button class="b sec" id="dr">Revisar lista</button>'}
-  <div class="err">${esc(msg)}</div></details>`+
- `<div class="card"><h3>Habituales</h3><small>Toca los que tengáis y pulsa Añadir. Los que ya están en la despensa salen en verde.</small>
+  <div class="err ok">${listaTxt||listaPrev?esc(msg):''}</div></details>`+
+`<details id="habit" class="card" ${abrirHab||!despensa.length||habSel.size?'open':''}><summary><b>⭐ Productos habituales</b></summary><small>Toca los que tengáis y pulsa Añadir. Los que ya están en la despensa salen en verde.</small>
   ${HABITUALES.map(([g,xs])=>`<div style="margin-top:8px"><small>${g}</small><br>${xs.map(x=>tiene(x)?`<span class="chip has">✓ ${esc(x)}</span>`:`<button class="chip ${habSel.has(x)?'on':''}" data-hab="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}
-  <button class="b" id="hadd" ${habSel.size?'':'disabled'}>Añadir ${habSel.size} seleccionados</button></div>`+
- (despensa.length?`<div class="card"><h3>En la despensa (${despensa.length})</h3>${despensa.map(d=>`<div class="item" style="grid-template-columns:minmax(0,1fr) 110px 28px"><span>${esc(d.name)}</span><input data-q="${esc(d.id)}" value="${esc(qtyText(d.amount,d.unit))}" placeholder="cantidad" style="margin:0;padding:6px;font-size:15px"><button class="del" data-rm="${esc(d.id)}" title="Quitar">✕</button></div>`).join('')}</div>`:'<div class="card">La despensa está vacía.</div>')+
- `<div class="card"><h3>Añadir uno</h3><input id="dn" placeholder="Producto, p. ej. 1 kg arroz"><button class="b" id="da">Añadir a la despensa</button></div>`);
+  <button class="b" id="hadd" ${habSel.size?'':'disabled'}>Añadir ${habSel.size} seleccionados</button></details>`+
+ codigoCard());
+ const ehb=document.getElementById('habit');if(ehb)ehb.ontoggle=()=>{abrirHab=ehb.open};
  const reload=async()=>{await loadData();draw()};
  bindCodigo(reload);
  const dl=document.getElementById('dl');dl.oninput=()=>{listaTxt=dl.value};
@@ -843,7 +885,8 @@ function drawTuppers(){
   <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
   <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
  `<details class="card" ${Object.values(alta).some(n=>n>0)||msg||altaOtro?'open':''}><summary><b>➕ Apuntar tuppers a mano</b></summary><small>Pon las raciones de cada plato que tengáis y guarda todo de una vez.</small>
-  ${recetas.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}</span><span class="flex step"><button class="b sec" data-mn="${esc(r.id)}" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta[r.id]||0}</b><button class="b sec" data-pl="${esc(r.id)}" aria-label="Más">+</button></span></div>`).join('')}
+  <input id="bq" type="search" placeholder="🔎 Buscar plato…">
+  ${recetas.map(r=>`<div class="item" data-n="${esc(nrm(r.name))}" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}</span><span class="flex step"><button class="b sec" data-mn="${esc(r.id)}" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta[r.id]||0}</b><button class="b sec" data-pl="${esc(r.id)}" aria-label="Más">+</button></span></div>`).join('')}
   <div class="item" style="grid-template-columns:minmax(0,1fr) auto"><input id="tn" placeholder="Otro plato (nombre)" value="${esc(altaOtro)}" style="margin:0"><span class="flex step"><button class="b sec" data-mn="_otro" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta._otro||0}</b><button class="b sec" data-pl="_otro" aria-label="Más">+</button></span></div>
   <input id="tf" type="date" value="${esc(altaFecha||hoy)}"><small>Fecha en que se congeló</small>
   <div class="err">${esc(msg)}</div><button class="b" id="tadd" ${Object.values(alta).some(n=>n>0)?'':'disabled'}>Guardar ${Object.values(alta).reduce((a,n)=>a+n,0)} raciones</button></details>`);
