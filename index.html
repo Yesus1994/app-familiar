@@ -179,6 +179,12 @@ html[data-tema=c] #tabbar button:nth-child(5n+4).on{color:var(--ink)}
 .ico.in{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:6px}
 #toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+/* ajustes de la revisión */
+.item[style*="70px"]{align-items:start}
+.item[style*="70px"]>small{padding-top:4px}
+.row{grid-template-columns:58px minmax(0,1fr) auto}
+.row select{font-size:15px;padding:8px 4px}
+.flex>.b{white-space:normal}
 </style>
 <script>try{var d=document.documentElement,t=localStorage.getItem("tema"),f=localStorage.getItem("fuente")||"shrikhand";if(t)d.dataset.tema=t;if(f&&f!="fredoka")d.dataset.fuente=f}catch(e){}</script>
 </head>
@@ -530,10 +536,10 @@ function startRealtime(){
 }
 function stopRealtime(){if(rtCh){sb.removeChannel(rtCh);rtCh=null}liveOn=false}
 
-function tags(r){return (r.course=='salsa'?'<span class="tag">salsa</span>':r.course=='postre'?'<span class="tag">postre</span>':'')+(salsaDe(r)?`<span class="tag">+ ${esc(salsaDe(r).name)}</span>`:'')+(r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
+function tags(r){return (r.course=='salsa'?'<span class="tag">salsa</span>':r.course=='postre'?'<span class="tag">postre</span>':'')+(salsaDe(r)?`<span class="tag">+ ${esc(salsaDe(r).name)}</span>`:'')+(r.rating>0?'<span class="tag g">👍 os gusta</span>':'')+(r.rating<0?'<span class="tag p">👎 no se propone</span>':'')+(r.freezable?'<span class="tag t">tupper/congelar</span>':'')+(r.kind?`<span class="tag ${r.kind=='pescado'?'p':'c'}">lleva ${esc(r.kind)}</span>`:'<span class="tag g">sin carne ni pescado</span>')}
 const TABS=[['hoy','','Hoy'],['menu','','Menú'],['compra','','Compra'],['cocinar','','Cocinar'],['mas','','Más']];
 const TITULOS={hoy:'Hoy',menu:'Menú semanal',compra:'Compra',cocinar:'Cocinar',mas:'Más',recetas:'Recetas',tuppers:'Congelador',despensa:'Despensa',perfil:'Perfil y hogar',receta:'Receta sorpresa'};
-const AYUDA={hoy:'Lo que toca comer hoy y mañana.',menu:'Pulsa «Proponer menú», cambia lo que no te guste y luego ve a Compra.',compra:'Marca cada producto según lo metas en el carro.',cocinar:'Elige qué cocinar en tu día de batch cooking: te da la compra, el orden y crea los tuppers.',recetas:'Vuestro recetario. Toca «Ingredientes» para ver qué lleva cada una.',tuppers:'Raciones congeladas. Pulsa «Sacar 1 ración» cuando te comas una.',despensa:'Lo que ya tenéis en casa: no se añade a la lista de la compra.'};
+const AYUDA={hoy:'Lo que toca comer hoy y mañana.',menu:'Pulsa «Proponer menú», cambia lo que no te guste y luego ve a Compra.',compra:'Marca cada producto según lo metas en el carro.',cocinar:'Elige qué cocinar en tu día de batch cooking: te da la compra, el orden y crea los tuppers.',recetas:'Vuestro recetario. Abre «Ingredientes» y «Preparación» para ver qué lleva cada plato y cómo se hace.',tuppers:'Tuppers congelados. Pulsa «Sacar 1 tupper» cuando te comas uno.',despensa:'Lo que ya tenéis en casa: no se añade a la lista de la compra.'};
 const SUBDE_MAS=['recetas','tuppers','despensa','perfil','mas'];
 let busq='',abrirElegir=false,abrirHab=false,pedidos=[],faltaPedidos=false,recSel=null;
 function nrm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
@@ -541,7 +547,7 @@ function aplicarBusq(){const i=document.getElementById('bq');if(!i)return;i.valu
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='bq'){busq=e.target.value;aplicarBusq()}});
 function drawMas(){
  const b=(v,ic,t,d)=>`<button class="bigbtn" data-go="${v}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
- shell(b('recetas',ico('recetas',1),'Recetas','Ver, buscar, valorar y añadir recetas')+b('tuppers',ico('tuppers',1),'Congelador','Tuppers y raciones que tenéis')+b('despensa',ico('despensa',1),'Despensa','Lo que ya hay en casa')+b('perfil',ico('perfil',1),'Perfil y hogar','Invitar a alguien, instalar la app, salir'));
+ shell(b('recetas',ico('recetas',1),'Recetas','Ver, buscar, valorar y añadir recetas')+b('tuppers',ico('tuppers',1),'Congelador','Tuppers que tenéis')+b('despensa',ico('despensa',1),'Despensa','Lo que ya hay en casa')+b('perfil',ico('perfil',1),'Perfil y hogar','Invitar a alguien, instalar la app, salir'));
  $m.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>ir(x.dataset.go));
 }
 function setChrome(show){document.getElementById('burger').hidden=true;document.getElementById('tabbar').hidden=!show;document.getElementById('perfilbtn').hidden=!show;if(!show)cerrar()}
@@ -562,7 +568,7 @@ function shell(inner){
  $m.innerHTML=((offline||!navigator.onLine)?'<div class="card warn"><small><b>Sin conexión.</b> Ves lo último guardado y puedes marcar productos en la compra. Lo demás necesita internet.</small></div>':'')+(AYUDA[vista]?`<p class="hint">${AYUDA[vista]}</p>`:'')+(faltaSQL?'<div class="card warn"><b>Falta un paso en Supabase.</b> Ejecuta el archivo 004_mejoras.sql en el SQL Editor para activar cantidades, despensa y tiempo real.</div>':'')+inner;aplicarBusq();
 }
 async function init(){
- if(!window.supabase){$m.textContent='No se pudo cargar la librería de Supabase. Revisa la conexión.';return}
+ if(!window.supabase){$m.textContent='No se pudo cargar la app. Recarga la página con conexión a internet.';return}
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);envolverSb();
  let sd={};try{sd=(await sb.auth.getSession()).data||{}}catch(e){}
  session=sd.session;
@@ -614,7 +620,7 @@ function drawLogin(){
   const email=document.getElementById('em').value.trim(),password=document.getElementById('pw').value;
   const res=mode=='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password});
   if(res.error){msg=res.error.message;drawLogin();return}
-  if(mode=='up'&&!res.data.session){msg='Cuenta creada. Si Supabase pide confirmar el correo, revisa tu bandeja y vuelve a entrar.';drawLogin()}
+  if(mode=='up'&&!res.data.session){msg='Cuenta creada. Si te llega un correo para confirmarla, ábrelo y vuelve a entrar.';drawLogin()}
  };
  document.getElementById('in').onclick=()=>go('in');document.getElementById('up').onclick=()=>go('up');
 }
@@ -643,7 +649,7 @@ function drawMenu(){
  `<div class="card"><button class="b" id="prop">Proponer menú (rellena los huecos)</button>${Object.keys(menu).length?'<button class="b sec" id="rehacer">Rehacer todo el menú</button><button class="b sec" id="limpiar">'+icoI('escoba')+' Limpiar menú</button><button class="b sec" id="tolote">Preparar batch cooking con este menú</button>':''}<details><summary>¿Cómo elige las recetas?</summary><small>La propuesta no incluye platos con pescado ni los marcados con 👎, pone como máximo 4 platos con carne a la semana, no repite plato seguido y favorece los marcados con 👍. Si hay postres, añade uno para cada día.</small></details><div class="err ok">${esc(msg)}</div></div>`+
  DIAS.map((d,i)=>`<div class="card${i==(new Date().getDay()+6)%7?' hoy':''}"><h3>${d}${i==(new Date().getDay()+6)%7?' <span class="tag c">hoy</span>':''}</h3>`+comidas().map(c=>{
   const id=menu[i+'|'+c],r=recetas.find(x=>x.id==id),sa=c!='postre'&&salsaDe(r);
-  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id,c)}</select><span>${r&&r.freezable?'<span class="tag t">❄</span>':''}</span></div>`+(sa?`<div style="margin:-2px 0 8px 0"><small>+ ${esc(sa.name)}</small></div>`:'')}).join('')+'</div>').join(''));
+  return `<div class="row"><small>${c}</small><select data-d="${i}" data-c="${c}" style="margin:0">${opts(id,c)}</select><span>${r&&r.freezable?'<span class="tag t" title="Se puede congelar">'+icoI('tuppers')+'</span>':''}</span></div>`+(sa?`<div style="margin:-2px 0 8px 0"><small>+ ${esc(sa.name)}</small></div>`:'')}).join('')+'</div>').join(''));
  $m.querySelectorAll('select').forEach(s=>s.onchange=async()=>{
   const day=+s.dataset.d,meal=s.dataset.c;
   const q=s.value?sb.from('menu_entries').upsert({household_id:hh.id,day,meal,recipe_id:s.value},{onConflict:'household_id,day,meal'})
@@ -692,7 +698,7 @@ async function proponerMenu(todo){
  if(!rows.length){msg='El menú ya está completo.';return draw()}
  if(todo){const {error}=await sb.from('menu_entries').delete().eq('household_id',hh.id);if(error){msg=error.message;return draw()}}
  const {error}=await sb.from('menu_entries').upsert(rows,{onConflict:'household_id,day,meal'});
- msg=error?error.message:'Menú propuesto ('+rows.length+' huecos). Cámbialo a tu gusto con los desplegables.';
+ msg=error?error.message:'Menú propuesto ('+rows.length+(rows.length==1?' hueco':' huecos')+'). Cámbialo a tu gusto con los desplegables.';
  await loadData();vista='menu';draw();
 }
 function drawHoy(){
@@ -701,15 +707,15 @@ function drawHoy(){
  const plan=d=>comidas().map(c=>({d,c,r:recetas.find(x=>x.id==menu[d+'|'+c])}));
  const yo=session.user.id,quien=k=>pedidos.filter(p=>p.day+'|'+p.meal==k);
  const pido=(d,c)=>{if(faltaPedidos)return '';const L=quien(d+'|'+c),mio=L.some(p=>p.user_id==yo),otros=L.filter(p=>p.user_id!=yo).map(p=>esc(p.nombre||'Alguien'));return `<br><button class="chip ${mio?'on':''}" data-pido="${d}|${c}">${icoI('mano')}${mio?'Me lo pido ✓':'Me lo pido'}</button>${otros.length?` <small>🙋 ${otros.join(', ')} también</small>`:''}`};
- const fila=({d,c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${recetaDet(r)}${salsaDe(r)?`<br><small>+ ${esc(salsaDe(r).name)}</small>`:''}${rac(r)?`<br><span class="tag t">${icoI('tuppers')}${rac(r)} ${rac(r)==1?'ración':'raciones'} de «${esc(r.name)}» en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 ración</button>`:''}${pido(d,c)}</span></div>`
+ const fila=({d,c,r})=>r?`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span>${esc(r.name)} ${r.minutes?`<small>${r.minutes} min</small>`:''}${recetaDet(r)}${salsaDe(r)?`<br><small>+ ${esc(salsaDe(r).name)}</small>`:''}${rac(r)?`<br><span class="tag t">${icoI('tuppers')}${rac(r)} ${rac(r)==1?'tupper':'tuppers'} de «${esc(r.name)}» en el congelador</span> <button class="del" style="color:var(--acc)" data-sacar="${esc(r.id)}">Sacar 1 tupper</button>`:''}${pido(d,c)}</span></div>`
    :`<div class="item" style="grid-template-columns:70px minmax(0,1fr)"><small>${c}</small><span class="mut">Sin plan</span></div>`;
  const manana=plan(man).filter(x=>x.r&&rac(x.r));
  const viejos=tuppers.filter(t=>edadDias(t.frozen_on)>DIAS_ANTIGUO);
  shell((faltaPedidos&&Object.keys(menu).length?'<div class="card warn"><small>Para usar «Me lo pido», ejecuta 007_me_lo_pido.sql en Supabase (SQL Editor).</small></div>':'')+`<div class="card hero"><h3>Hoy, ${DIAS[hoy].toLowerCase()}</h3>${plan(hoy).map(fila).join('')}${Object.keys(menu).length?'':'<div style="margin-top:8px"><small>Aún no hay menú esta semana.</small><button class="b" id="prop">Proponer menú de la semana</button></div>'}</div>`+
  (manana.length?`<div class="card warn"><h3>Para mañana</h3><small>Saca de congelar esta noche:</small><ul>${manana.map(x=>`<li>${esc(x.r.name)} <small>(${x.c})</small></li>`).join('')}</ul></div>`:'')+
  `<div class="card"><h3>Mañana, ${DIAS[man].toLowerCase()}</h3>${plan(man).map(fila).join('')}</div>`+
- (viejos.length?`<div class="card"><h3>Tuppers para consumir pronto</h3><small>Llevan más de ${DIAS_ANTIGUO} días congelados (criterio orientativo mío, no una norma sanitaria).</small><ul>${viejos.map(t=>`<li>${esc(t.name)} · ${t.portions} rac. · hace ${edadDias(t.frozen_on)} días</li>`).join('')}</ul></div>`:'')+
- `<div class="card"><div class="flex"><button class="b sec" data-go="compra">${icoI('compra')}Ver la compra</button><button class="b sec" data-go="menu">${icoI('menu')}Ver el menú</button></div></div><div class="card"><small>Congelador: ${tuppers.reduce((a,t)=>a+t.portions,0)} raciones. ${msg?esc(msg):''}</small></div>`);
+ (viejos.length?`<div class="card"><h3>Tuppers para consumir pronto</h3><small>Llevan más de ${DIAS_ANTIGUO} días congelados (criterio orientativo, no una norma sanitaria).</small><ul>${viejos.map(t=>`<li>${esc(t.name)} · ${t.portions} ${t.portions==1?'tupper':'tuppers'} · hace ${edadDias(t.frozen_on)} ${edadDias(t.frozen_on)==1?'día':'días'}</li>`).join('')}</ul></div>`:'')+
+ `<div class="card"><div class="flex"><button class="b sec" data-go="compra">${icoI('compra')}Ver compra</button><button class="b sec" data-go="menu">${icoI('menu')}Ver el menú</button></div></div><div class="card"><small>Congelador: ${tuppers.reduce((a,t)=>a+t.portions,0)} tuppers. ${msg?esc(msg):''}</small></div>`);
  const pr=document.getElementById('prop');if(pr)pr.onclick=()=>proponerMenu(false);
  $m.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>ir(x.dataset.go));
  $m.querySelectorAll('[data-pido]').forEach(b=>b.onclick=async()=>{
@@ -754,9 +760,9 @@ function drawCocinar(){
  const congDef=r=>congelar[r.id]!=null?congelar[r.id]:(r.freezable?lote[r.id]:0);
  const fila=(lista,on)=>lista.map(r=>`<div class="item" ${on?'':`data-n="${esc(nrm(r.name))}"`} style="grid-template-columns:26px minmax(0,1fr) auto"><input type="checkbox" data-pick="${esc(r.id)}" ${on?'checked':''}>
    <span>${esc(r.name)} <small>${r.minutes?r.minutes+' min':''}</small></span>
-   ${on?`<span class="flex"><input class="num" type="number" min="1" inputmode="numeric" data-rac="${esc(r.id)}" value="${lote[r.id]}"><small>rac.</small></span>`:'<span></span>'}</div>`).join('');
+   ${on?`<span class="flex"><input class="num" type="number" min="1" inputmode="numeric" data-rac="${esc(r.id)}" value="${lote[r.id]}"><small>raciones</small></span>`:'<span></span>'}</div>`).join('');
  shell(`<div class="card"><button class="b" id="azar">${icoI('receta')}Cocina aleatoria</button><button class="b sec" id="vertodas">${icoI('recetas')}Ver todas las recetas</button><small>Aleatoria: te enseña un plato al azar (sin pescado ni los marcados con 👎).</small></div>
- <div class="card"><h3>1. ¿Qué vais a cocinar?</h3><small>Marca las recetas y cuántas raciones quieres de cada una. Las cantidades se ajustan solas.</small>
+ <div class="card"><h3>¿Qué vais a cocinar?</h3><small>Marca las recetas y cuántas raciones quieres de cada una. Las cantidades se ajustan solas.</small>
   ${Object.keys(menu).length?'<button class="b sec" id="frommenu">Usar las recetas del menú</button>':''}
   ${sel.length?'':'<p class="mut">Todavía no habéis elegido ningún plato.</p>'}
   ${fila(sel,true)}
@@ -764,12 +770,12 @@ function drawCocinar(){
   <input id="bq" type="search" placeholder="Buscar receta…">
   ${fila(recetas.filter(r=>!lote[r.id]),false)}</details>
   </div>`+
- (sel.length?`<div class="card"><h3>2. Lo que necesitáis</h3><small>Suma de todas las recetas elegidas.</small><ul>${necesarios.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span> ${enDesp.has(p.k)?'<span class="tag g">en despensa</span>':enCompra.has(p.k)?'<span class="tag">ya en la lista</span>':''}</li>`).join('')}</ul>
+ (sel.length?`<div class="card"><h3>Lo que necesitáis</h3><small>Suma de todas las recetas elegidas.</small><ul>${necesarios.map(p=>`<li>${esc(p.name)} <span class="q">${esc(qtyText(p.amount,p.unit))}</span> ${enDesp.has(p.k)?'<span class="tag g">en despensa</span>':enCompra.has(p.k)?'<span class="tag">ya en la lista</span>':''}</li>`).join('')}</ul>
   <button class="b" id="tocompra">Añadir lo que falta a la compra</button><div class="err ok">${esc(msg)}</div></div>
-  <div class="card"><h3>3. Orden sugerido</h3><small>Empieza por lo que más tarda: mientras se cuece, vas preparando lo siguiente.${maxMin?` La receta más larga tarda unos ${maxMin} min.`:''}</small>
+  <div class="card"><h3>Orden sugerido</h3><small>Empieza por lo que más tarda: mientras se cuece, vas preparando lo siguiente.${maxMin?` La receta más larga tarda unos ${maxMin} min.`:''}</small>
   <ol>${orden.map(r=>`<li>${esc(r.name)} <small>${r.minutes?'· '+r.minutes+' min':'· sin tiempo indicado'}</small><details><summary>Ver pasos</summary>${pasosHTML(r)}</details></li>`).join('')}</ol></div>
-  <div class="card"><h3>4. Al terminar</h3><small>Indica cuántas raciones van al congelador de cada plato. Se crearán los tuppers y se descontará de la despensa lo que tenga cantidad.</small>
-  ${sel.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}${r.freezable?'':' <small>(no congela bien)</small>'}</span><span class="flex"><input class="num" type="number" min="0" inputmode="numeric" data-cong="${esc(r.id)}" value="${congDef(r)}"><small>rac.</small></span></div>`).join('')}
+  <div class="card"><h3>Al terminar</h3><small>Indica cuántos tuppers de cada plato van al congelador (1 ración = 1 tupper). Se apuntarán en el congelador y se descontará de la despensa lo que tenga cantidad.</small>
+  ${sel.map(r=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}${r.freezable?'':' <small>(no congela bien)</small>'}</span><span class="flex"><input class="num" type="number" min="0" inputmode="numeric" data-cong="${esc(r.id)}" value="${congDef(r)}"><small>tuppers</small></span></div>`).join('')}
   <button class="b" id="hecho">Ya está cocinado: crear tuppers</button></div>`
  :'<div class="card mut">Elige al menos una receta para ver la compra, el orden y crear los tuppers.</div>'));
  document.getElementById('azar').onclick=()=>azar();
@@ -786,7 +792,7 @@ function drawCocinar(){
  if(he)he.onclick=async()=>{
   const hoy=new Date().toLocaleDateString('sv');
   const rows=sel.map(r=>({household_id:hh.id,recipe_id:r.id,name:r.name,portions:parseInt(congelar[r.id]!=null?congelar[r.id]:congDef(r),10)||0,frozen_on:hoy})).filter(x=>x.portions>0);
-  if(!confirm(rows.length?`Se crearán ${rows.length} tuppers (${rows.reduce((a,x)=>a+x.portions,0)} raciones). ¿Seguir?`:'No hay raciones para congelar. ¿Marcar como cocinado igualmente?'))return;
+  if(!confirm(rows.length?`Se apuntarán ${rows.reduce((a,x)=>a+x.portions,0)} ${rows.reduce((a,x)=>a+x.portions,0)==1?'tupper':'tuppers'} en el congelador. ¿Seguir?`:'No hay tuppers para congelar. ¿Marcar como cocinado igualmente?'))return;
   if(rows.length){const {error}=await sb.from('tuppers').insert(rows);if(error){alert(error.message);return}}
   await descontarDespensa(necesarios);
   lote={};congelar={};saveLote();msg='';await loadData();vista='tuppers';draw();
@@ -826,7 +832,7 @@ function drawRecetas(){
  const ed=editId?recetas.find(r=>r.id==editId):null;
  shell((recetas.length&&faltaRating?'<div class="card warn"><small>Para valorar recetas con 👍 y 👎, ejecuta 005_valoraciones.sql en Supabase.</small></div>':'')+
  (recetas.length?'':'<div class="card">No hay recetas todavía.<button class="b" id="seed">Cargar 8 recetas de ejemplo</button></div>')+
- (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} recetas nuevas</b> listas para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
+ (recetas.length&&nuevas.length&&!faltaSQL?`<div class="card"><b>${nuevas.length} ${nuevas.length==1?'receta nueva':'recetas nuevas'}</b> lista${nuevas.length==1?'':'s'} para añadir (${nuevas.filter(x=>!x[2]).length} sin carne ni pescado).<button class="b sec" id="extra">Añadir recetas nuevas</button></div>`:'')+
  (recetas.length?'<input id="bq" type="search" placeholder="Buscar receta…" style="margin-bottom:10px">':'')+
  (recetas.length&&!faltaCourse?`<div class="card"><div class="flex"><small>Mostrar</small><select id="frec" style="margin:0">${[['plato','Platos'],['salsa','Salsas'],['postre','Postres']].map(([v,t])=>`<option value="${v}" ${filtroRec==v?'selected':''}>${t} (${recetas.filter(r=>(r.course||'plato')==v).length})</option>`).join('')}</select></div></div>`:'')+
  recetas.filter(r=>faltaCourse||(r.course||'plato')==filtroRec).map(r=>`<div class="card" data-n="${esc(nrm(r.name))}"><h3>${esc(r.name)}</h3><small>${r.servings||4} raciones${r.minutes?' · '+r.minutes+' min':''}</small><br>${tags(r)}
@@ -865,7 +871,7 @@ function drawCompra(){
  shell(`<div class="card"><div class="flex"><input id="nn" placeholder="Producto, p. ej. 2 kg patatas" style="flex:1;min-width:0"><select id="ns">${STORES.map(t=>`<option>${t}</option>`).join('')}</select></div><button class="b" id="na">Añadir a la lista</button></div>
  <div class="card"><button class="b sec" id="gen">${icoI('menu')}Rellenar desde el menú</button><details><summary>¿Qué hace esto?</summary><small>Añade los ingredientes de las recetas del menú (una vez cada receta) que no estén ya en la lista ni en la despensa.</small></details><div class="err ok">${esc(msg)}</div></div>`+
  (compra.length?'':'<div class="card mut">La lista está vacía. Añade productos arriba o rellénala desde el menú.</div>')+
- STORES.map(s=>grp(s).length?`<div class="card"><h3>${s} <small>(${grp(s).filter(i=>!i.checked).length} pendientes)</small></h3>`+grp(s).map(i=>`<div class="item"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''}><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)} <span class="q">${esc(qtyText(i.amount,i.unit))}</span></span><select data-st="${esc(i.id)}" aria-label="Tienda">${STORES.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
+ STORES.map(s=>grp(s).length?`<div class="card"><h3>${s} <small>(${grp(s).filter(i=>!i.checked).length} ${grp(s).filter(i=>!i.checked).length==1?'pendiente':'pendientes'})</small></h3>`+grp(s).map(i=>`<div class="item"><input type="checkbox" data-chk="${esc(i.id)}" ${i.checked?'checked':''}><span style="${i.checked?'text-decoration:line-through;color:#999':''}">${esc(i.name)} <span class="q">${esc(qtyText(i.amount,i.unit))}</span></span><select data-st="${esc(i.id)}" aria-label="Tienda">${STORES.map(t=>`<option ${t==i.store?'selected':''}>${t}</option>`).join('')}</select><button class="del" data-rm="${esc(i.id)}" title="Quitar">✕</button></div>`).join('')+'</div>':'').join('')+
  codigoCard()+
  (compra.some(i=>i.checked)?`<div class="card"><small>Productos marcados:</small>${faltaSQL?'':'<button class="b" id="todesp">Guardar marcados en la despensa</button>'}<button class="b sec" id="clean">Quitar los marcados</button></div>`:''));
  const reload=async()=>{await loadData();draw()};
@@ -889,7 +895,7 @@ function drawCompra(){
   const marcados=compra.filter(i=>i.checked);
   for(const i of marcados)await guardarEnDespensa({name:i.name,amount:i.amount,unit:i.unit});
   await sb.from('shopping_items').delete().eq('household_id',hh.id).eq('checked',true);
-  msg='Guardados '+marcados.length+' productos en la despensa.';reload()};
+  msg='Guardad'+(marcados.length==1?'o 1 producto':'os '+marcados.length+' productos')+' en la despensa.';reload()};
 }
 
 /* ---------- Código de barras (Open Food Facts) ---------- */
@@ -1016,24 +1022,25 @@ function drawDespensa(){
 /* ---------- Tuppers ---------- */
 function drawTuppers(){
  const hoy=new Date().toLocaleDateString('sv');
+ const fechaES=d=>{const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:d};
  const dias=d=>{const n=Math.round((new Date(hoy+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);return n<=0?'hoy':n==1?'hace 1 día':'hace '+n+' días'};
  const total=tuppers.reduce((a,t)=>a+t.portions,0);
- shell(`<div class="card"><h3>Congelador</h3><b>${total}</b> raciones en <b>${tuppers.length}</b> tuppers.<br><small>Los tuppers se crean solos al terminar en la pestaña Cocinar, o puedes apuntarlos abajo.</small></div>`+
+ shell(`<div class="card"><h3>Congelador</h3><b>${total}</b> ${total==1?'tupper':'tuppers'} en el congelador, de <b>${new Set(tuppers.map(t=>t.name)).size}</b> ${new Set(tuppers.map(t=>t.name)).size==1?'plato':'platos'}.<br><small>Los tuppers se crean solos al terminar en la pestaña Cocinar, o puedes apuntarlos abajo.</small></div>`+
  (tuppers.length?'':'<div class="card">No hay tuppers apuntados todavía.</div>')+
- tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'ración':'raciones'} · congelado ${esc(dias(t.frozen_on))} (${esc(t.frozen_on)})</small>${edadDias(t.frozen_on)>60?' <span class="tag c">consumir pronto</span>':''}
-  <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 ración</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
-  <button class="del" data-del="${esc(t.id)}">Eliminar tupper</button></div>`).join('')+
- `<details class="card" ${Object.values(alta).some(n=>n>0)||msg||altaOtro?'open':''}><summary><b>${icoI('mas_')}Apuntar tuppers a mano</b></summary><small>Pon las raciones de cada plato que tengáis y guarda todo de una vez.</small>
+ tuppers.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><small>${t.portions} ${t.portions==1?'tupper':'tuppers'} · congelado ${esc(dias(t.frozen_on))} (${esc(fechaES(t.frozen_on))})</small>${edadDias(t.frozen_on)>60?' <span class="tag c">consumir pronto</span>':''}
+  <div class="flex" style="margin-top:6px"><button class="b" data-sacar="${esc(t.id)}">Sacar 1 tupper</button><button class="b sec" data-mas="${esc(t.id)}" style="width:70px">+1</button></div>
+  <button class="del" data-del="${esc(t.id)}">Quitar todos los tuppers de este plato</button></div>`).join('')+
+ `<details class="card" ${Object.values(alta).some(n=>n>0)||msg||altaOtro?'open':''}><summary><b>${icoI('mas_')}Apuntar tuppers a mano</b></summary><small>Pon cuántos tuppers hay de cada plato y guarda todo de una vez.</small>
   <input id="bq" type="search" placeholder="Buscar plato…">
   ${recetas.map(r=>`<div class="item" data-n="${esc(nrm(r.name))}" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(r.name)}</span><span class="flex step"><button class="b sec" data-mn="${esc(r.id)}" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta[r.id]||0}</b><button class="b sec" data-pl="${esc(r.id)}" aria-label="Más">+</button></span></div>`).join('')}
   <div class="item" style="grid-template-columns:minmax(0,1fr) auto"><input id="tn" placeholder="Otro plato (nombre)" value="${esc(altaOtro)}" style="margin:0"><span class="flex step"><button class="b sec" data-mn="_otro" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${alta._otro||0}</b><button class="b sec" data-pl="_otro" aria-label="Más">+</button></span></div>
   <input id="tf" type="date" value="${esc(altaFecha||hoy)}"><small>Fecha en que se congeló</small>
-  <div class="err">${esc(msg)}</div><button class="b" id="tadd" ${Object.values(alta).some(n=>n>0)?'':'disabled'}>Guardar ${Object.values(alta).reduce((a,n)=>a+n,0)} raciones</button></details>`);
+  <div class="err">${esc(msg)}</div><button class="b" id="tadd" ${Object.values(alta).some(n=>n>0)?'':'disabled'}>Guardar ${Object.values(alta).reduce((a,n)=>a+n,0)} ${Object.values(alta).reduce((a,n)=>a+n,0)==1?'tupper':'tuppers'}</button></details>`);
  const reload=async()=>{await loadData();draw()};
  $m.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.sacar);if(!t)return;
   if(t.portions<=1){await sb.from('tuppers').delete().eq('id',t.id)}else{await sb.from('tuppers').update({portions:t.portions-1}).eq('id',t.id)}reload()});
  $m.querySelectorAll('[data-mas]').forEach(b=>b.onclick=async()=>{const t=tuppers.find(x=>x.id==b.dataset.mas);if(!t)return;await sb.from('tuppers').update({portions:t.portions+1}).eq('id',t.id);reload()});
- $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar este tupper?'))return;await sb.from('tuppers').delete().eq('id',b.dataset.del);reload()});
+ $m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar todos los tuppers de este plato?'))return;await sb.from('tuppers').delete().eq('id',b.dataset.del);reload()});
  const campos=()=>{altaOtro=document.getElementById('tn').value;altaFecha=document.getElementById('tf').value};
  $m.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{campos();alta[b.dataset.pl]=(alta[b.dataset.pl]||0)+1;msg='';drawTuppers()});
  $m.querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{campos();alta[b.dataset.mn]=Math.max(0,(alta[b.dataset.mn]||0)-1);msg='';drawTuppers()});
